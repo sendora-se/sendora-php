@@ -590,9 +590,10 @@ $sendora = new Sendora($server->token->token);
 ```
 
 A server is created with its default transactional stream and its first
-key, whose value is in the answer this once. A server holds up to two
-live keys and never falls below one. So to rotate a key, create the new
-one, switch to it, and revoke the old one.
+key, whose value is in the answer this once. A server holds up to ten
+live keys, so each system can have its own, and never falls below one.
+To rotate a key, create the new one, switch to it, and revoke the old
+one.
 
 | Call                                                     | Returns                                                                              |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------ |
@@ -601,7 +602,7 @@ one, switch to it, and revoke the old one.
 | `$account->servers->get($serverId)`                      | One server                                                                           |
 | `$account->servers->update($serverId, name:)`            | The renamed server                                                                   |
 | `$account->servers->delete($serverId)`                   | Nothing; `server_in_flight` while its messages are still being delivered             |
-| `$account->servers->tokens->create($serverId, name:)`    | `CreatedToken` with its `token` value, once; a third live key is `token_limit`       |
+| `$account->servers->tokens->create($serverId, name:)`    | `CreatedToken` with its `token` value, once; an eleventh live key is `token_limit`   |
 | `$account->servers->tokens->list($serverId)`             | `TokenList` with `tokens`, revoked ones included                                     |
 | `$account->servers->tokens->get($serverId, $tokenId)`    | One key, without its value                                                           |
 | `$account->servers->tokens->revoke($serverId, $tokenId)` | Nothing; the last live key is refused (`last_token`)                                 |
@@ -758,7 +759,7 @@ try {
 | `last_token`                      | 409    | The only live key cannot be revoked.                                                                                                                       |
 | `last_secret`                     | 409    | The only live secret of a webhook cannot be deleted.                                                                                                       |
 | `secret_limit`                    | 409    | The webhook already holds two live secrets; `max` says how many.                                                                                           |
-| `token_limit`                     | 409    | The server or the account already holds two live keys; `max` says how many.                                                                                |
+| `token_limit`                     | 409    | The server already holds ten live keys; `max` says how many.                                                                                               |
 | `server_exists`                   | 409    | The account already has a server with that name.                                                                                                           |
 | `server_limit`                    | 409    | The account has as many servers as it may; `max` says how many.                                                                                            |
 | `server_reserved`                 | 409    | The server sends Sendora's own sign-in mail and cannot be renamed or removed.                                                                              |

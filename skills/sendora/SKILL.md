@@ -29,9 +29,10 @@ reference: every call, every error code and every event is in it.
   container.
 - A server is created with its first key:
   `$account->servers->create(name: ...)` returns `->token->token` once,
-  and `new Sendora($token)` sends with it. A server or the account holds
-  at most two live keys. So rotate by creating the new key, switching to
-  it, then revoking the old one. The last live key can never be revoked.
+  and `new Sendora($token)` sends with it. A server holds at most ten
+  live keys, so each system can have its own, and the account two. Rotate
+  by creating the new key, switching to it, then revoking the old one. The
+  last live key can never be revoked.
   The account key creates and revokes a server's keys
   (`$account->servers->tokens`). A server key only reads them
   (`$sendora->tokens->list()` and `->get()`). Its `tokens->create()` and

@@ -18,7 +18,7 @@ use Sendora\Types\TokenList;
 
 /**
  * Creates, reads and revokes the keys of one of the account's servers. A
- * server holds at most two live keys.
+ * server holds at most ten live keys.
  *
  * @final
  */
@@ -41,7 +41,7 @@ class ServerTokens
      *
      * @param string $name 1 to 100 characters, for people to tell keys apart
      *
-     * @throws ConflictException the server holds two live keys (`token_limit`)
+     * @throws ConflictException the server holds ten live keys (`token_limit`)
      * @throws NotFoundException the account has no server with the id
      * @throws SendoraException the call failed
      * @throws InvalidArgumentException an argument cannot be sent, or the id is empty, `.` or `..`; nothing was sent

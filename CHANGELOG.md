@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.11.1
+
+- The README, the skill and the doc comments say that a server holds up
+  to ten live keys, so each system can have its own. The account still
+  holds up to two. No call changes.
+
 ## 1.11.0
 
 - `tokens->create()` and `tokens->revoke()` of `Sendora` are deprecated,
