@@ -1,7 +1,7 @@
 # sendora/sendora-php
 
-The PHP client for [Sendora](https://sendora.se), transactional email
-delivery. PHP 8.2 or newer, with ext-curl and ext-json and no other
+The PHP client for [Sendora](https://sendora.se), email through an API
+and SMTP. PHP 8.2 or newer, with ext-curl and ext-json and no other
 package. Typed throughout: every argument is named and typed for your
 editor and PHPStan, and every answer is a readonly class.
 

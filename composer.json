@@ -1,6 +1,6 @@
 {
     "name": "sendora/sendora-php",
-    "description": "The PHP client for Sendora's transactional email API.",
+    "description": "The PHP client for Sendora, email through an API and SMTP.",
     "license": "MIT",
     "type": "library",
     "keywords": [

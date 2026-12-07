@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.11.2
+
+- The README, the skill and the package's description say that Sendora
+  handles transactional email, broadcasts and inbound email, not
+  transactional email alone. No call changes.
+
 ## 1.11.1
 
 - The README, the skill and the doc comments say that a server holds up

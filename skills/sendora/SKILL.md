@@ -1,6 +1,6 @@
 ---
 name: sendora
-description: Send transactional email through Sendora with the sendora/sendora-php package, read the message log, manage streams, suppressions, keys, webhooks, servers and sending domains, receive signed webhooks, and send Symfony Mailer's mail through the API. Use when a task mentions Sendora, the sendora/sendora-php package, or sending email from a PHP system hosted in Sweden.
+description: Send email through Sendora with the sendora/sendora-php package, read the message log, manage streams, suppressions, keys, webhooks, servers and sending domains, receive signed webhooks, and send Symfony Mailer's mail through the API. Use when a task mentions Sendora, the sendora/sendora-php package, or sending email from a PHP system hosted in Sweden.
 ---
 
 # Sendora
