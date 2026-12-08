@@ -10,5 +10,5 @@ namespace Sendora;
  */
 final class Version
 {
-    public const VERSION = '1.11.2';
+    public const VERSION = '1.11.3';
 }
