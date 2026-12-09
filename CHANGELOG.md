@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.11.4
+
+- The README's table of options calls the default for `httpClient` the
+  built-in curl client. No call changes.
+
 ## 1.11.3
 
 - The README says that `payment_required` means an unpaid invoice, a paused
