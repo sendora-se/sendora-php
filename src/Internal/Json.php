@@ -134,8 +134,6 @@ final class Json
     }
 
     /**
-     * An object or `null`, the object read by its decoder.
-     *
      * @template T
      *
      * @param \Closure(JsonObject): T $decode
@@ -148,8 +146,6 @@ final class Json
     }
 
     /**
-     * A list of objects or `null`, each object read by its decoder.
-     *
      * @template T
      *
      * @param \Closure(JsonObject): T $decode

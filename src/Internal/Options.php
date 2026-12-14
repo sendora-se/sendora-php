@@ -7,14 +7,14 @@ namespace Sendora\Internal;
 use Sendora\Exception\InvalidArgumentException;
 
 /**
- * What a client takes besides its resources, each setting checked when the
- * client is made, so a nonsense value fails at startup.
+ * Each setting is checked when the client is made, so a nonsense value
+ * fails at startup.
  *
  * @internal
  */
 final class Options
 {
-    public const DEFAULT_BASE_URL = 'https://api.sendora.se';
+    private const DEFAULT_BASE_URL = 'https://api.sendora.se';
 
     private const WHITESPACE = " \t\n\r\x0B\x0C";
 
@@ -50,11 +50,7 @@ final class Options
         );
     }
 
-    /**
-     * The same settings with another timeout or retry count, each checked.
-     *
-     * @throws InvalidArgumentException
-     */
+    /** @throws InvalidArgumentException */
     public function with(?float $timeout, ?int $maxRetries): self
     {
         return new self(

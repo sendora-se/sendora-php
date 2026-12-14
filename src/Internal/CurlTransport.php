@@ -10,9 +10,8 @@ use Sendora\Types\ErrorCode;
 use Sendora\Version;
 
 /**
- * The default transport, and the only class that calls curl. One handle per
- * client, reset between calls, keeps the connection open, so a long-running
- * worker reuses it.
+ * One handle per client, reset between calls, keeps the connection open, so
+ * a long-running worker reuses it.
  *
  * @internal
  */
@@ -74,8 +73,6 @@ final class CurlTransport implements Transport
     }
 
     /**
-     * Everything curl is told for one call.
-     *
      * @param \Closure(\CurlHandle, string): int $onHeader
      *
      * @return array<int, mixed>
@@ -121,14 +118,14 @@ final class CurlTransport implements Transport
      *
      * @return array<int, int>
      */
-    public static function tls(Platform $platform): array
+    private static function tls(Platform $platform): array
     {
         return $platform->windows && !$platform->caConfigured && $platform->nativeCa !== null
             ? [\CURLOPT_SSL_OPTIONS => $platform->nativeCa]
             : [];
     }
 
-    /** What a call that got no answer throws, by curl's error number. curl's own message names the host, never the key. */
+    /** curl's own message names the host, never the key. */
     public static function failure(int $errno, string $detail, float $timeout): ApiConnectionException
     {
         $reported = " curl reported error {$errno}: {$detail}";

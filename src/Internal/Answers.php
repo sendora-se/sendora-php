@@ -9,18 +9,10 @@ use Sendora\Exception\ResponseValidationException;
 use Sendora\Exception\SendoraException;
 use Sendora\Types\ErrorCode;
 
-/**
- * A reply as the value a call answers, or the exception it amounts to.
- *
- * @internal
- */
+/** @internal */
 final class Answers
 {
-    /**
-     * A call's JSON object.
-     *
-     * @throws SendoraException the reply is a refusal, a redirect or no JSON object
-     */
+    /** @throws SendoraException the reply is a refusal, a redirect or no JSON object */
     public static function json(#[\SensitiveParameter] Reply $reply, string $baseUrl): JsonObject
     {
         self::refuseUnlessSuccess($reply, $baseUrl);
@@ -29,8 +21,7 @@ final class Answers
     }
 
     /**
-     * A download's bytes. A received attachment may be empty, so only a 204
-     * lacks them.
+     * A received attachment may be empty, so only a 204 has no bytes.
      *
      * @throws SendoraException the reply is a refusal, a redirect or a 204
      */
@@ -44,11 +35,7 @@ final class Answers
         return $reply->body;
     }
 
-    /**
-     * Nothing, for a call that answers nothing.
-     *
-     * @throws SendoraException the reply is a refusal or a redirect
-     */
+    /** @throws SendoraException the reply is a refusal or a redirect */
     public static function nothing(#[\SensitiveParameter] Reply $reply, string $baseUrl): void
     {
         self::refuseUnlessSuccess($reply, $baseUrl);

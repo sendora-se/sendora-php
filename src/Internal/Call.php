@@ -4,11 +4,7 @@ declare(strict_types=1);
 
 namespace Sendora\Internal;
 
-/**
- * One request, as a resource hands it to the transport.
- *
- * @internal
- */
+/** @internal */
 final class Call
 {
     /**

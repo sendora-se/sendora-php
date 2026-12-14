@@ -106,7 +106,7 @@ class Streams
      * 30 days. The id stays.
      *
      * ```php
-     * $sendora->streams->update($streamId, name: 'Driftinformation');
+     * $sendora->streams->update($streamId, name: 'Status updates');
      * $sendora->streams->update($inboundId, contentRetentionDays: 7);
      * ```
      *

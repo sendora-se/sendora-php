@@ -20,9 +20,8 @@ use Sendora\Types\SuppressedRecipient;
 use Sendora\Types\ValidationIssue;
 
 /**
- * Reads a refusal into the exception of its status, with every field the
- * API's error body carries. A field it cannot read is left empty rather
- * than hiding the refusal behind a decoding failure.
+ * A field that cannot be read is left empty rather than hiding the refusal
+ * behind a decoding failure.
  *
  * @internal
  */
@@ -42,9 +41,9 @@ final class ErrorReader
     private const LARGEST = 9_007_199_254_740_991;
 
     /**
-     * The exception a refusal amounts to. An answer that is not the API's
-     * JSON is `unexpected_response`, but for the edge's own plain-text 429
-     * and 413, which come before the API sees the request.
+     * An answer that is not the API's JSON is `unexpected_response`, but for
+     * the edge's own plain-text 429 and 413, which come before the API sees
+     * the request.
      *
      * @param null|JsonObject $body the error body, or `null` when it is no JSON object
      * @param null|string $retryAfter the `Retry-After` header

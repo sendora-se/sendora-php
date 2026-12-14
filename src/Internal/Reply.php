@@ -4,11 +4,7 @@ declare(strict_types=1);
 
 namespace Sendora\Internal;
 
-/**
- * What came back for one attempt.
- *
- * @internal
- */
+/** @internal */
 final class Reply
 {
     /**

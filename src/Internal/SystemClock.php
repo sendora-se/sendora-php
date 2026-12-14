@@ -4,11 +4,7 @@ declare(strict_types=1);
 
 namespace Sendora\Internal;
 
-/**
- * Waits for real, with `usleep`.
- *
- * @internal
- */
+/** @internal */
 final class SystemClock implements Clock
 {
     public function sleep(float $seconds): void

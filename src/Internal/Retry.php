@@ -16,8 +16,8 @@ use Sendora\Types\ErrorCode;
  */
 final class Retry
 {
-    /** The most a call waits across its retries; a longer `Retry-After` goes to the caller. */
-    public const MAX_TOTAL_WAIT = 5.0;
+    /** In seconds, across a call's retries. A longer `Retry-After` goes to the caller. */
+    private const MAX_TOTAL_WAIT = 5.0;
 
     /**
      * Seconds to wait before another attempt, or `null` to give up.

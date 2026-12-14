@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.11.5
+
+- The README lists the three error codes that only an app connected
+  through Sendora's MCP server meets, each a `PermissionDeniedException`,
+  and names erasures among what an account key manages. The example in
+  the doc comment of `streams->update()` names its stream in English. No
+  call changes.
+
 ## 1.11.4
 
 - The README's table of options calls the default for `httpClient` the

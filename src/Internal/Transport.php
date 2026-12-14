@@ -6,11 +6,7 @@ namespace Sendora\Internal;
 
 use Sendora\Exception\ApiConnectionException;
 
-/**
- * Speaks HTTP: one attempt at a call, and what came back.
- *
- * @internal
- */
+/** @internal */
 interface Transport
 {
     /**

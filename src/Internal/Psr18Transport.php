@@ -16,9 +16,8 @@ use Sendora\Types\ErrorCode;
 use Sendora\Version;
 
 /**
- * Sends through a customer's PSR-18 client, which lends its proxy,
- * certificates, tracing and timeouts. The SDK still builds every request
- * itself, with its own headers.
+ * The SDK builds every request itself, with its own headers, whichever
+ * client sends it.
  *
  * @internal
  */

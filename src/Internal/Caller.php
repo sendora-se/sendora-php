@@ -9,9 +9,7 @@ use Sendora\Exception\ResponseValidationException;
 use Sendora\Exception\SendoraException;
 
 /**
- * Makes a call through the transport, repeating it by the retry rules, and
- * hands what it answers back to the resource. An exception from a send
- * carries the send's idempotency key.
+ * An exception from a send carries the send's idempotency key.
  *
  * @internal
  */
@@ -30,16 +28,12 @@ final class Caller
         private readonly ?LoggerInterface $logger = null,
     ) {}
 
-    /** The same caller over another transport, with another retry count. */
     public function with(Transport $transport, int $maxRetries): self
     {
         return new self($transport, $this->baseUrl, $maxRetries, $this->clock, $this->random, $this->logger);
     }
 
     /**
-     * A call that answers a JSON object, and the answer its decoder reads
-     * from it.
-     *
      * @template T
      *
      * @param \Closure(JsonObject): T $decode
@@ -57,13 +51,11 @@ final class Caller
         }
     }
 
-    /** A download's bytes. */
     public function bytes(#[\SensitiveParameter] Call $call): string
     {
         return $this->repeat($call, fn(#[\SensitiveParameter] Reply $reply): string => Answers::bytes($reply, $this->baseUrl));
     }
 
-    /** A call that answers nothing. */
     public function nothing(#[\SensitiveParameter] Call $call): void
     {
         $this->repeat($call, function (#[\SensitiveParameter] Reply $reply): void {
@@ -72,8 +64,6 @@ final class Caller
     }
 
     /**
-     * One attempt, and the next one when the retry rules allow it.
-     *
      * @template T
      *
      * @param \Closure(Reply): T $read

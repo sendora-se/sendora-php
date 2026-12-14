@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Sendora\Internal;
 
 /**
- * Waits between attempts. The tests replace it, so that they never sleep.
+ * The tests replace it, so that they never sleep.
  *
  * @internal
  */
