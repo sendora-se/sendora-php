@@ -17,7 +17,8 @@ use Sendora\Types\SendingDomain;
 use Sendora\Types\VerifiedDomain;
 
 /**
- * Adds, checks and removes the domains that the account sends from.
+ * Adds, checks and removes the domains that the account sends from. Every
+ * server sends from them, unless it is locked to some of them.
  *
  * @final
  */

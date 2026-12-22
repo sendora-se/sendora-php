@@ -74,7 +74,7 @@ class Broadcasts
      * ```
      *
      * @param string $streamId the broadcast stream of this server the messages go on
-     * @param Address $from the sender, whose domain must be a verified sending domain of the account
+     * @param Address $from the sender, whose domain must be a verified sending domain of the account, and one that the server may send from. A test server may also send from any address at simulator.sendora.se
      * @param string $subject the subject line, 1 to 998 characters
      * @param list<BroadcastMessage> $messages one entry per message, at most 50,000; a larger list is several broadcasts under one tag
      * @param null|string $text the plain-text part

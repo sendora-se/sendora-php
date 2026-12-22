@@ -8,7 +8,7 @@ use Sendora\Internal\Json;
 use Sendora\Internal\JsonObject;
 use Sendora\Internal\KeepsJson;
 
-/** A sending domain of the account that a From address may use now. */
+/** A domain that a From address on this server may use now. */
 final readonly class SendableDomain implements \JsonSerializable
 {
     use KeepsJson;

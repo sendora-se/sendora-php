@@ -25,7 +25,7 @@ class ThisServer
     /**
      * The key's server: whether it is live or a test server, every limit on
      * what it sends with how much of it this minute and this month have
-     * used, and the account's domains that a From address may use.
+     * used, and the domains that a From address on it may use.
      *
      * ```php
      * $server = $sendora->server->get();

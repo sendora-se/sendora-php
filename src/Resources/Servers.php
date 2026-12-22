@@ -8,6 +8,7 @@ use Sendora\Exception\ConflictException;
 use Sendora\Exception\InvalidArgumentException;
 use Sendora\Exception\NotFoundException;
 use Sendora\Exception\SendoraException;
+use Sendora\Exception\UnprocessableEntityException;
 use Sendora\Internal\Call;
 use Sendora\Internal\Caller;
 use Sendora\Internal\Expect;
@@ -17,7 +18,7 @@ use Sendora\Types\Server;
 use Sendora\Types\ServerList;
 
 /**
- * Creates, reads, renames and removes the account's servers, each with
+ * Creates, reads, updates and removes the account's servers, each with
  * its own keys, streams, message log and webhooks. `tokens` manages each
  * server's keys.
  *
@@ -47,15 +48,23 @@ class Servers
      *
      * @param string $name 1 to 100 characters, unique within the account
      * @param null|string $mode `test` for a server whose mail reaches nobody, as `ServerMode` lists them; `live` when left out. It is fixed from creation
+     * @param null|string $sendsFrom `chosen_domains` to lock the server to `$chosenDomains` from its first key, as `SendsFrom` lists them; when left out, it sends from every verified domain of the account
+     * @param null|list<string> $chosenDomains 1 to 100 of the account's sending domains, verified or not, by name; given with `chosen_domains`, and only then
      *
      * @throws ConflictException the name is taken (`server_exists`), or the account holds its most servers (`server_limit`, with `max`)
+     * @throws UnprocessableEntityException the account has no sending domain of a chosen name (`domain_not_found`)
      * @throws SendoraException the call failed
      * @throws InvalidArgumentException an argument cannot be sent; nothing was sent
      */
-    public function create(string $name, ?string $mode = null): CreatedServer
+    public function create(string $name, ?string $mode = null, ?string $sendsFrom = null, ?array $chosenDomains = null): CreatedServer
     {
         return $this->caller->json(
-            new Call('POST', '/v1/servers', idempotent: false, body: Wire::body(['name' => $name, 'mode' => $mode])),
+            new Call('POST', '/v1/servers', idempotent: false, body: Wire::body([
+                'name' => $name,
+                'mode' => $mode,
+                'sendsFrom' => $sendsFrom,
+                'chosenDomains' => $chosenDomains,
+            ])),
             CreatedServer::fromWire(...),
         );
     }
@@ -99,23 +108,32 @@ class Servers
     }
 
     /**
-     * Renames the server. Its id, its keys and everything it holds stay.
+     * Changes the server's name, the domains it sends from, or both. What
+     * is left out stays as it is. If one change is refused, neither is
+     * made. The server's id, its keys and everything it holds stay.
      *
      * ```php
-     * $account->servers->update($serverId, name: 'Fakturor');
+     * $account->servers->update($serverId, sendsFrom: 'chosen_domains', chosenDomains: ['example.se']);
      * ```
      *
-     * @param string $name the new name, 1 to 100 characters, unique within the account
+     * @param null|string $name the new name, 1 to 100 characters, unique within the account
+     * @param null|string $sendsFrom `chosen_domains` locks the server to `$chosenDomains`, and `all_domains` opens it to every verified domain of the account, as `SendsFrom` lists them
+     * @param null|list<string> $chosenDomains 1 to 100 of the account's sending domains, verified or not, by name, which replace the ones it had; given with `chosen_domains`, and only then
      *
      * @throws ConflictException another server has the name (`server_exists`), or it is Sendora's own server (`server_reserved`)
      * @throws NotFoundException the account has no server with the id
+     * @throws UnprocessableEntityException the account has no sending domain of a chosen name (`domain_not_found`)
      * @throws SendoraException the call failed
      * @throws InvalidArgumentException an argument cannot be sent, or the id is empty, `.` or `..`; nothing was sent
      */
-    public function update(string $serverId, string $name): Server
+    public function update(string $serverId, ?string $name = null, ?string $sendsFrom = null, ?array $chosenDomains = null): Server
     {
         return $this->caller->json(
-            new Call('PATCH', Wire::path('/v1/servers/{}', $serverId), idempotent: true, body: Wire::body(['name' => $name])),
+            new Call('PATCH', Wire::path('/v1/servers/{}', $serverId), idempotent: true, body: Wire::body([
+                'name' => $name,
+                'sendsFrom' => $sendsFrom,
+                'chosenDomains' => $chosenDomains,
+            ])),
             Server::fromWire(...),
         );
     }

@@ -19,6 +19,8 @@ final readonly class Server implements \JsonSerializable
      * @param string $name the name given at creation, unique within the account
      * @param string $mode whether it delivers; a test server's keys start `sk_test_`. `ServerMode` lists the values this release knows, so a `match` over it needs a `default` arm
      * @param \DateTimeImmutable $createdAt when it was created, in UTC
+     * @param string $sendsFrom whether it sends from every verified domain of the account or is locked to some of them. `SendsFrom` lists the values this release knows, so a `match` over it needs a `default` arm
+     * @param list<string> $chosenDomains the domains that a locked server may send from, each once it is verified, sorted by name. Empty while `sendsFrom` is `all_domains`, and on a locked server whose domains have all been removed, which sends nothing
      */
     public function __construct(
         public string $serverId,
@@ -26,6 +28,9 @@ final readonly class Server implements \JsonSerializable
         #[Values(ServerMode::class)]
         public string $mode,
         public \DateTimeImmutable $createdAt,
+        #[Values(SendsFrom::class)]
+        public string $sendsFrom,
+        public array $chosenDomains,
         private ?JsonObject $json = null,
     ) {}
 
@@ -37,6 +42,8 @@ final readonly class Server implements \JsonSerializable
             name: Json::string($json, 'name'),
             mode: Json::string($json, 'mode'),
             createdAt: Json::time($json, 'createdAt'),
+            sendsFrom: Json::string($json, 'sendsFrom'),
+            chosenDomains: Json::strings($json, 'chosenDomains'),
             json: $json,
         );
     }

@@ -71,7 +71,7 @@ class Email
      * echo $sent->messageId;
      * ```
      *
-     * @param Address $from the sender, whose domain must be a verified sending domain of the account
+     * @param Address $from the sender, whose domain must be a verified sending domain of the account, and one that the server may send from. A test server may also send from any address at simulator.sendora.se
      * @param list<Address> $to the recipients; at most 50 across `to`, `cc` and `bcc`
      * @param string $subject the subject line, 1 to 998 characters
      * @param null|string $streamId the stream of this server the message goes on; the default transactional stream when left out

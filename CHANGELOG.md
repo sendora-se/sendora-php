@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.12.0
+
+- A server can be locked to chosen sending domains. `servers->create()` and
+  `servers->update()` take `sendsFrom:` and `chosenDomains:`, and `update()`
+  no longer needs `name:`. An administrator can do the same in the
+  dashboard.
+- Every server in an answer has `sendsFrom`, whose values the new enum
+  `SendsFrom` lists, and `chosenDomains`.
+- A send on a locked server from any other domain fails with the new error
+  code `from_domain_not_allowed`, `ErrorCode::FromDomainNotAllowed`. The
+  other new code, `domain_not_found`, `ErrorCode::DomainNotFound`, says that
+  the account has no sending domain of a chosen name.
+- `server->get()->sendingDomains` of a locked server lists the verified
+  ones of its chosen domains. The doc comments say so, and that a test
+  server may also send from any address at `simulator.sendora.se`.
+
 ## 1.11.5
 
 - The README lists the three error codes that only an app connected

@@ -49,6 +49,8 @@ enum ErrorCode: string
     case ServerReserved = 'server_reserved';
     case ServerInFlight = 'server_in_flight';
     case RequestTooLarge = 'request_too_large';
+    case DomainNotFound = 'domain_not_found';
+    case FromDomainNotAllowed = 'from_domain_not_allowed';
     case FromDomainNotVerified = 'from_domain_not_verified';
     case StreamNotFound = 'stream_not_found';
     case StreamArchived = 'stream_archived';
