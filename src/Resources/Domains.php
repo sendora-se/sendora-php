@@ -42,15 +42,16 @@ class Domains
      * ```
      *
      * @param string $domain the domain that mail is sent from, such as `example.se`
+     * @param null|bool $requireTls `true` to send the domain's mail over TLS or not at all; `false` when left out
      *
      * @throws ConflictException the account has the domain (`domain_exists`, with `existingId`), or as many unverified ones as it may (`unverified_domain_limit`, with `max`)
      * @throws SendoraException the call failed
      * @throws InvalidArgumentException an argument cannot be sent; nothing was sent
      */
-    public function create(string $domain): SendingDomain
+    public function create(string $domain, ?bool $requireTls = null): SendingDomain
     {
         return $this->caller->json(
-            new Call('POST', '/v1/domains', idempotent: false, body: Wire::body(['domain' => $domain])),
+            new Call('POST', '/v1/domains', idempotent: false, body: Wire::body(['domain' => $domain, 'requireTls' => $requireTls])),
             SendingDomain::fromWire(...),
         );
     }
@@ -89,6 +90,29 @@ class Domains
     {
         return $this->caller->json(
             new Call('GET', Wire::path('/v1/domains/{}', $domainId), idempotent: true),
+            SendingDomain::fromWire(...),
+        );
+    }
+
+    /**
+     * Sets whether mail from the domain goes over TLS or not at all. The
+     * change holds for every email accepted from then on, whichever server,
+     * key or stream sends it.
+     *
+     * ```php
+     * $account->domains->update($domainId, requireTls: true);
+     * ```
+     *
+     * @param bool $requireTls `true` for TLS or not at all, so an email that the receiving mail server cannot take over TLS bounces; `false` for TLS wherever that server offers it
+     *
+     * @throws NotFoundException the account has no domain with the id
+     * @throws SendoraException the call failed
+     * @throws InvalidArgumentException the id is empty, `.` or `..`; nothing was sent
+     */
+    public function update(string $domainId, bool $requireTls): SendingDomain
+    {
+        return $this->caller->json(
+            new Call('PATCH', Wire::path('/v1/domains/{}', $domainId), idempotent: true, body: Wire::body(['requireTls' => $requireTls])),
             SendingDomain::fromWire(...),
         );
     }

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.14.0
+
+- A domain's email can go over TLS or not at all. Set it with the new
+  `domains->update($domainId, requireTls: true)`, or with
+  `requireTls: true` in `domains->create()`. An email that the receiving
+  mail server cannot take over TLS then bounces, and its address is not
+  suppressed. An administrator can do the same in the dashboard.
+- Every sending domain in an answer has `requireTls`. It is `false` unless
+  somebody sets it.
+
 ## 1.13.0
 
 - A server key can be made to only send. `servers->tokens->create()` takes

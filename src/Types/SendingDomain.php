@@ -22,6 +22,7 @@ final readonly class SendingDomain implements \JsonSerializable
      * @param null|\DateTimeImmutable $failingSince when a check first found a record of this verified domain missing or wrong; the first check 24 hours after that which still misses one ends the verification
      * @param CnameRecord $returnPath the return-path record, which also satisfies SPF
      * @param TxtRecord $dkim the DKIM public key record
+     * @param bool $requireTls whether the domain's mail goes over TLS or not at all. When `true`, an email that the receiving mail server cannot take over TLS bounces. When `false`, TLS is used wherever that server offers it
      */
     public function __construct(
         public string $domainId,
@@ -32,6 +33,7 @@ final readonly class SendingDomain implements \JsonSerializable
         public ?\DateTimeImmutable $failingSince,
         public CnameRecord $returnPath,
         public TxtRecord $dkim,
+        public bool $requireTls,
         private ?JsonObject $json = null,
     ) {}
 
@@ -47,6 +49,7 @@ final readonly class SendingDomain implements \JsonSerializable
             failingSince: Json::nullableTime($json, 'failingSince'),
             returnPath: CnameRecord::fromWire(Json::object($json, 'returnPath')),
             dkim: TxtRecord::fromWire(Json::object($json, 'dkim')),
+            requireTls: Json::bool($json, 'requireTls'),
             json: $json,
         );
     }
