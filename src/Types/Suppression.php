@@ -18,8 +18,8 @@ final readonly class Suppression implements \JsonSerializable
      * @param string $streamId the stream whose list holds it
      * @param string $address the address, in lower case
      * @param string $reason why it is there; a hard bounce or a manual entry may be lifted, a spam complaint or an unsubscribe only by Sendora's support. `SuppressionReason` lists the values this release knows, so a `match` over it needs a `default` arm
-     * @param null|string $messageId the message whose bounce or complaint put it there
-     * @param \DateTimeImmutable $createdAt when it was added, in UTC
+     * @param null|string $messageId the message that bounced, or that the recipient reported as spam or unsubscribed from; null for an address that no message put there, and once the message has left the log or the recipient is erased
+     * @param \DateTimeImmutable $createdAt when it was added, or when the recipient's spam complaint or unsubscribe replaced a hard bounce or a manual entry, in UTC
      */
     public function __construct(
         public string $streamId,

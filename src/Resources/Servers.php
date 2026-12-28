@@ -50,13 +50,14 @@ class Servers
      * @param null|string $mode `test` for a server whose mail reaches nobody, as `ServerMode` lists them; `live` when left out. It is fixed from creation
      * @param null|string $sendsFrom `chosen_domains` to lock the server to `$chosenDomains` from its first key, as `SendsFrom` lists them; when left out, it sends from every verified domain of the account
      * @param null|list<string> $chosenDomains 1 to 100 of the account's sending domains, verified or not, by name; given with `chosen_domains`, and only then
+     * @param null|string $tokenAccess `send_only` for a first key that can only send, as `TokenAccess` lists them; `full` when left out
      *
      * @throws ConflictException the name is taken (`server_exists`), or the account holds its most servers (`server_limit`, with `max`)
      * @throws UnprocessableEntityException the account has no sending domain of a chosen name (`domain_not_found`)
      * @throws SendoraException the call failed
      * @throws InvalidArgumentException an argument cannot be sent; nothing was sent
      */
-    public function create(string $name, ?string $mode = null, ?string $sendsFrom = null, ?array $chosenDomains = null): CreatedServer
+    public function create(string $name, ?string $mode = null, ?string $sendsFrom = null, ?array $chosenDomains = null, ?string $tokenAccess = null): CreatedServer
     {
         return $this->caller->json(
             new Call('POST', '/v1/servers', idempotent: false, body: Wire::body([
@@ -64,6 +65,7 @@ class Servers
                 'mode' => $mode,
                 'sendsFrom' => $sendsFrom,
                 'chosenDomains' => $chosenDomains,
+                'tokenAccess' => $tokenAccess,
             ])),
             CreatedServer::fromWire(...),
         );

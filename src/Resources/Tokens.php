@@ -17,8 +17,7 @@ use Sendora\Types\Token;
 use Sendora\Types\TokenList;
 
 /**
- * Reads the keys of the key's own server. Every key of a server has the
- * same rights.
+ * Reads the keys of the key's own server, with one that has full access.
  *
  * @final
  */

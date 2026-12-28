@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.13.0
+
+- A server key can be made to only send. `servers->tokens->create()` takes
+  `access: 'send_only'`, and `servers->create()` takes
+  `tokenAccess: 'send_only'` for the server's first key. Without it, a key
+  has full access to its server, as every key made before has. In the
+  dashboard, choose between the two as you create the key.
+- A send-only key sends email, batches and broadcasts, signs in to SMTP and
+  reads its own server. Every other call with it fails with the new error
+  code `send_only_key`, `ErrorCode::SendOnlyKey`.
+- Every key in an answer has `access`, which never changes. The new enum
+  `TokenAccess` lists its values.
+- The doc comments of a suppression say which message its `messageId`
+  names, and that its `createdAt` moves when a spam complaint or an
+  unsubscribe replaces another reason.
+
 ## 1.12.0
 
 - A server can be locked to chosen sending domains. `servers->create()` and

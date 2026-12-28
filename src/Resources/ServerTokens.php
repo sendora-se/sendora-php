@@ -35,21 +35,22 @@ class ServerTokens
      * repeated after a lost connection, which may have created the key.
      *
      * ```php
-     * $created = $account->servers->tokens->create($serverId, name: 'CI');
+     * $created = $account->servers->tokens->create($serverId, name: 'Fakturasystemet', access: 'send_only');
      * $vault->store('sendora', $created->token);
      * ```
      *
      * @param string $name 1 to 100 characters, for people to tell keys apart
+     * @param null|string $access `send_only` for a key that can only send, as `TokenAccess` lists them; `full` when left out. It never changes
      *
      * @throws ConflictException the server holds ten live keys (`token_limit`)
      * @throws NotFoundException the account has no server with the id
      * @throws SendoraException the call failed
      * @throws InvalidArgumentException an argument cannot be sent, or the id is empty, `.` or `..`; nothing was sent
      */
-    public function create(string $serverId, string $name): CreatedToken
+    public function create(string $serverId, string $name, ?string $access = null): CreatedToken
     {
         return $this->caller->json(
-            new Call('POST', Wire::path('/v1/servers/{}/tokens', $serverId), idempotent: false, body: Wire::body(['name' => $name])),
+            new Call('POST', Wire::path('/v1/servers/{}/tokens', $serverId), idempotent: false, body: Wire::body(['name' => $name, 'access' => $access])),
             CreatedToken::fromWire(...),
         );
     }

@@ -15,6 +15,7 @@ enum ErrorCode: string
     case InvalidRequest = 'invalid_request';
     case Unauthorized = 'unauthorized';
     case WrongTokenKind = 'wrong_token_kind';
+    case SendOnlyKey = 'send_only_key';
     case NotForConnections = 'not_for_connections';
     case ReadOnlyConnection = 'read_only_connection';
     case TestServerOnly = 'test_server_only';

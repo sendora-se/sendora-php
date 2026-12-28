@@ -27,7 +27,10 @@ use Sendora\Resources\Tokens;
 use Sendora\Resources\Webhooks;
 
 /**
- * The client for a server key (`sk_…`): everything inside one server.
+ * The client for a server key (`sk_…`), which works inside one server.
+ *
+ * A key whose access is `send_only` calls `email`, `broadcasts->send()` and
+ * `server->get()` alone. Every other call throws `send_only_key`.
  *
  * One client per process is the intended use. A long-running worker, such
  * as Laravel's queue worker, then reuses its connection. The client needs
