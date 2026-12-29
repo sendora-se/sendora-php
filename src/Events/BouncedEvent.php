@@ -7,7 +7,12 @@ namespace Sendora\Events;
 use Sendora\Internal\Json;
 use Sendora\Internal\JsonObject;
 
-/** The receiver refused the message for good, or Sendora gave up. */
+/**
+ * The receiver refused the message for good, or Sendora gave up on it.
+ * Sendora gives up, for example, when it finds no mail server for the
+ * domain, when the message expires, or when a fault at Sendora keeps the
+ * message from leaving (`SendoraFailure`).
+ */
 final readonly class BouncedEvent extends WebhookEvent
 {
     /**
@@ -22,7 +27,7 @@ final readonly class BouncedEvent extends WebhookEvent
      * @param null|string $tag the label that the message was sent with
      * @param array<array-key, string> $metadata the pairs that the message was sent with
      * @param bool $test whether it is a test server's message, the event simulated and nothing sent
-     * @param BouncedDetails $details why, and whether the address is now suppressed
+     * @param BouncedDetails $details why, and whether it was a hard bounce
      */
     public function __construct(
         string $id,

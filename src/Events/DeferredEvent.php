@@ -7,7 +7,11 @@ namespace Sendora\Events;
 use Sendora\Internal\Json;
 use Sendora\Internal\JsonObject;
 
-/** The receiver asked Sendora to try later; several may follow. */
+/**
+ * The message waits, and Sendora tries again on its own. The receiver asked
+ * for that, its server did not answer, or Sendora holds the message back
+ * for a while. Several may follow.
+ */
 final readonly class DeferredEvent extends WebhookEvent
 {
     /**
@@ -22,7 +26,7 @@ final readonly class DeferredEvent extends WebhookEvent
      * @param null|string $tag the label that the message was sent with
      * @param array<array-key, string> $metadata the pairs that the message was sent with
      * @param bool $test whether it is a test server's message, the event simulated and nothing sent
-     * @param DeferredDetails $details what the receiver answered
+     * @param DeferredDetails $details why the message waits
      */
     public function __construct(
         string $id,

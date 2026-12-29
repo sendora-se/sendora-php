@@ -14,10 +14,10 @@ final readonly class BouncedDetails implements \JsonSerializable
     use KeepsJson;
 
     /**
-     * @param null|int $code the SMTP status that the receiver answered
-     * @param null|string $response its response text
-     * @param null|string $classification how the bounce was classified, such as `InvalidRecipient`
-     * @param bool $hard whether the address is now on the suppression list
+     * @param null|int $code the SMTP status that came with `response`: the receiver's, or that of Sendora's mail server where it wrote the text; `null` when there was none
+     * @param null|string $response the receiver's reply, or a text from Sendora or its mail server when the receiver gave none, as when its server did not answer
+     * @param null|string $classification how the bounce was classified, such as `InvalidRecipient`, or `SendoraFailure` when the message never left Sendora
+     * @param bool $hard whether it was a hard bounce, which puts the address on the suppression list, unless the bounce came in before the address was lifted from the list
      * @param bool $expired whether the message expired after repeated deferrals rather than being refused
      */
     public function __construct(

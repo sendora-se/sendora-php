@@ -18,9 +18,9 @@ final readonly class MessageEvent implements \JsonSerializable
      * @param null|string $recipient the recipient it is about; `null` when it concerns the message as a whole
      * @param string $type what happened; `MessageEventType` lists the values this release knows, so a `match` over it needs a `default` arm
      * @param \DateTimeImmutable $at when, in UTC
-     * @param null|int $code the SMTP status the receiver answered
-     * @param null|string $details the receiver's response text
-     * @param null|string $classification how a bounce was classified, such as `InvalidRecipient`
+     * @param null|int $code the SMTP status that came with `details`: the receiver's, or that of Sendora's mail server where it wrote the text; `null` when there was none
+     * @param null|string $details the receiver's reply, or a text from Sendora or its mail server when the receiver gave none, as when its server did not answer
+     * @param null|string $classification how a bounce was classified, such as `InvalidRecipient`, or `SendoraFailure` when the message never left Sendora
      * @param null|MessageEventTracking $tracking what tracking knows of an `Open` or a `Click`; `null` on any other event
      */
     public function __construct(

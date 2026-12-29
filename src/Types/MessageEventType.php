@@ -6,9 +6,11 @@ namespace Sendora\Types;
 
 /**
  * A step of a message's timeline: `Reception` when the mail server took
- * the message, `Delivery`, `TransientFailure`, `Bounce`, `OOB` for a
- * bounce report received by mail, `Feedback` for a spam complaint, and
- * `Open` and `Click` for what tracking recorded.
+ * the message, `Delivery`, `TransientFailure` when it has to be tried
+ * again, `Delayed` when it waits for its turn, `Bounce`, `OOB` for a bounce
+ * report received by mail, `Expiration` when it still waited after three
+ * days, `Feedback` for a spam complaint, and `Open` and `Click` for what
+ * tracking recorded.
  */
 enum MessageEventType: string
 {

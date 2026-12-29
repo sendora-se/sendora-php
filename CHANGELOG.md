@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.14.1
+
+- The doc comments of `MessageEvent`, `BouncedDetails` and
+  `DeferredDetails` say whose words an event's text holds: the receiver's,
+  or Sendora's when the receiver gave no reply. Those of `RecipientStatus`
+  and `BouncedEvent` also name the bounces that no receiver gave, such as
+  when Sendora finds no mail server for the domain.
+- The doc comment of `hard` no longer says that the address is on the
+  suppression list. A bounce from before you lifted the address does not
+  put it back. No code changes.
+
 ## 1.14.0
 
 - A domain's email can go over TLS or not at all. Set it with the new

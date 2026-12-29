@@ -391,9 +391,9 @@ once your receiver has switched.
 Events about a message are `delivered`, `bounced`, `deferred`,
 `spam_complaint` and `unsubscribed`. Each has `messageId`, `streamId`,
 `recipient`, `occurredAt`, `serverId`, your `tag` and `metadata`, and
-`details` from the receiver, or for `unsubscribed` the `source` (`link`
-or `one_click`). `cap_warning` and `cap_reached` are about usage, with
-`scope`, `cap`, `used` and the period.
+`details` from the receiver or Sendora, or for `unsubscribed` the
+`source` (`link` or `one_click`). `cap_warning` and `cap_reached` are about
+usage, with `scope`, `cap`, `used` and the period.
 
 `opened` and `clicked` are about a tracked copy, and go only to a webhook
 that names them. They have the same fields as the events above. Their `details`
@@ -574,8 +574,8 @@ seconds unless you set it, is how old a signature may be.
   `SendoraTransport`. `getDate()`, `getRecipientEmail()` and
   `getMetadata()` are the event's. `getTags()` holds its tag, if it has
   one.
-- A bounce's `getReason()` is the receiver's response, or else the
-  bounce's classification. A deferral's is the receiver's response.
+- A bounce's `getReason()` is its `response`, or else its
+  classification. A deferral's is its `response`.
 - Every other event is a `RemoteEvent` whose `getId()` is the delivery's
   id. That covers `inbound`, the four cap events, `tracking_opted_out`
   and any event newer than this release, which Symfony would otherwise
