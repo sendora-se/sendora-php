@@ -1,0 +1,350 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Sendora\Internal;
+
+use Sendora\Attachment;
+use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mime\Email;
+use Symfony\Component\Mime\Header\Headers;
+use Symfony\Component\Mime\Header\ParameterizedHeader;
+use Symfony\Component\Mime\Header\UnstructuredHeader;
+use Symfony\Component\Mime\Message;
+use Symfony\Component\Mime\Part\AbstractMultipartPart;
+use Symfony\Component\Mime\Part\AbstractPart;
+use Symfony\Component\Mime\Part\DataPart;
+use Symfony\Component\Mime\Part\TextPart;
+
+/**
+ * An email's text, HTML and files. A body that the app built itself is
+ * read as Sendora's SMTP submission reads a message, from the headers that
+ * Symfony writes each part with.
+ *
+ * @internal
+ *
+ * @phpstan-type Part array{content: string, headers: Headers, isAlternative: bool}
+ * @phpstan-type File array{content: string, name: string, type: string, contentId: null|string}
+ */
+final class MailerContent
+{
+    /** A parameter of a header, its value a quoted string or whatever stands before the next semicolon. */
+    private const PARAMETER = '/;\s*([^\s=;]+)\s*=\s*("(?:[^"\\\\]|\\\\.)*"|[^;]*)/';
+    /** RFC 2045's token, within the 40 characters that RFC 2978 gives a charset's name. */
+    private const CHARSET = '/\A[A-Za-z0-9!#$%&\'*+.^_`{|}~-]{1,40}\z/';
+
+    /**
+     * Symfony sends the app's own body alone. Here what `text()` and
+     * `html()` set goes where that body has neither, and so does each file
+     * that `attach()` added and that body lacks, so that nothing is lost.
+     *
+     * @return array{text: null|string, html: null|string, attachments: list<Attachment>}
+     *
+     * @throws TransportException the app's body has a part that is neither text nor a file, or a text is in a charset PHP cannot convert
+     */
+    public static function of(#[\SensitiveParameter] Email $email): array
+    {
+        $body = self::ownBody($email);
+        $parts = $body === null ? [] : self::parts($body);
+        [$text, $html] = self::shown($parts);
+        if ($text === null && $html === null) {
+            $text = self::utf8($email->getTextBody(), $email->getTextCharset() ?? 'utf-8');
+            $html = self::utf8($email->getHtmlBody(), $email->getHtmlCharset() ?? 'utf-8');
+        }
+        $files = [];
+        $contents = [];
+        foreach ($parts as $part) {
+            if (self::kind($part['headers']) === null) {
+                $files[] = self::ownFile($part, $html ?? '');
+                $contents[] = $part['content'];
+            }
+        }
+        foreach ($email->getAttachments() as $part) {
+            $file = self::attachedFile($part);
+            if (!\in_array($file['content'], $contents, true)) {
+                $files[] = $file;
+            }
+        }
+
+        return ['text' => $text, 'html' => $html, 'attachments' => self::attachments($files)];
+    }
+
+    /**
+     * The body that the app set, `null` if it set none. An `Email` without
+     * one answers `getBody()` with one that it builds, so its parent's
+     * getter is asked, unless the app's own class has another.
+     */
+    private static function ownBody(#[\SensitiveParameter] Email $email): ?AbstractPart
+    {
+        $getter = new \ReflectionMethod($email, 'getBody');
+        if ($getter->class === Email::class) {
+            $getter = new \ReflectionMethod(Message::class, 'getBody');
+        }
+        $body = $getter->invoke($email);
+
+        return $body instanceof AbstractPart ? $body : null;
+    }
+
+    /**
+     * Each part that is no multipart, its content read once, since a stream
+     * may not rewind.
+     *
+     * @return list<Part>
+     *
+     * @throws TransportException
+     */
+    private static function parts(#[\SensitiveParameter] AbstractPart $part, bool $isAlternative = false): array
+    {
+        if ($part instanceof AbstractMultipartPart) {
+            $isAlternative = $isAlternative || $part->getMediaSubtype() === 'alternative';
+            $parts = [];
+            foreach ($part->getParts() as $child) {
+                $parts = [...$parts, ...self::parts($child, $isAlternative)];
+            }
+
+            return $parts;
+        }
+        if (!$part instanceof TextPart) {
+            throw new TransportException("Sendora writes each email itself, from text, HTML and files, and cannot send this message's {$part->getMediaType()}/{$part->getMediaSubtype()} part. Build the body from TextPart, DataPart and multipart parts alone, without S/MIME or PGP.");
+        }
+
+        return [['content' => $part->getBody(), 'headers' => $part->getPreparedHeaders(), 'isAlternative' => $isAlternative]];
+    }
+
+    /**
+     * The text and the HTML that a mail client shows. As over SMTP, the
+     * parts of a kind are joined, and a part outside an alternative leaves
+     * an empty line in the other kind.
+     *
+     * @param list<Part> $parts
+     *
+     * @return array{null|string, null|string}
+     *
+     * @throws TransportException
+     */
+    private static function shown(#[\SensitiveParameter] array $parts): array
+    {
+        $shown = ['text' => [], 'html' => []];
+        foreach ($parts as ['content' => $content, 'headers' => $headers, 'isAlternative' => $isAlternative]) {
+            $kind = self::kind($headers);
+            if ($kind === null || $content === '') {
+                continue;
+            }
+            $shown[$kind][] = self::utf8($content, self::parameter($headers, 'Content-Type', 'charset') ?? 'utf-8');
+            if (!$isAlternative) {
+                $shown[$kind === 'text' ? 'html' : 'text'][] = null;
+            }
+        }
+
+        return [self::joined("\n", $shown['text']), self::joined("<br/>\n", $shown['html'])];
+    }
+
+    /** @param list<null|string> $contents */
+    private static function joined(string $separator, #[\SensitiveParameter] array $contents): ?string
+    {
+        return \array_filter($contents, \is_string(...)) === [] ? null : \implode($separator, $contents);
+    }
+
+    /**
+     * Whether a mail client shows the part as text or as HTML; `null` for a
+     * file. A text file sent inline is shown too.
+     *
+     * @return null|'html'|'text'
+     */
+    private static function kind(#[\SensitiveParameter] Headers $headers): ?string
+    {
+        if (!\in_array(self::value($headers, 'Content-Disposition'), ['', 'inline'], true)) {
+            return null;
+        }
+
+        return match (self::value($headers, 'Content-Type')) {
+            'text/plain' => 'text',
+            'text/html' => 'html',
+            default => null,
+        };
+    }
+
+    /**
+     * A file of the app's own body. Quoted-printable writes a text's line
+     * ends as CRLF, which a calendar must have.
+     *
+     * @param Part $part
+     *
+     * @return File
+     */
+    private static function ownFile(#[\SensitiveParameter] array $part, #[\SensitiveParameter] string $html): array
+    {
+        ['content' => $content, 'headers' => $headers] = $part;
+        if (\str_starts_with(self::value($headers, 'Content-Type'), 'text/') && self::value($headers, 'Content-Transfer-Encoding') === 'quoted-printable') {
+            $content = (string) \preg_replace('/\r\n?|\n/', "\r\n", $content);
+        }
+        $name = self::parameter($headers, 'Content-Disposition', 'filename') ?? self::parameter($headers, 'Content-Type', 'name') ?? '';
+
+        return [
+            'content' => $content,
+            'name' => $name,
+            'type' => $headers->get('Content-Type')?->getBodyAsString() ?? '',
+            'contentId' => self::ownContentId($headers, $name, $html),
+        ];
+    }
+
+    /**
+     * The id that the part has, whatever its disposition. A signed email
+     * has an image from `embed()` without one, if only its CSS names the
+     * image, and then the file name is the id.
+     */
+    private static function ownContentId(#[\SensitiveParameter] Headers $headers, string $name, #[\SensitiveParameter] string $html): ?string
+    {
+        $written = \trim($headers->get('Content-ID')?->getBodyAsString() ?? '', '<> ');
+        if ($written !== '') {
+            return $written;
+        }
+        $isNamed = $name !== '' && \str_contains($html, "cid:{$name}");
+
+        return $isNamed && self::value($headers, 'Content-Disposition') === 'inline' ? $name : null;
+    }
+
+    /**
+     * A file from `attach()` or `embed()`. Only an inline one has a content
+     * id: its own, or else the file name, which the HTML's `cid:` names.
+     *
+     * @return File
+     */
+    private static function attachedFile(#[\SensitiveParameter] DataPart $part): array
+    {
+        $name = $part->getFilename() ?? '';
+        $contentId = null;
+        if ($part->getDisposition() === 'inline') {
+            $contentId = $part->hasContentId() ? $part->getContentId() : $name;
+        }
+
+        return ['content' => $part->getBody(), 'name' => $name, 'type' => $part->getContentType(), 'contentId' => $contentId];
+    }
+
+    /**
+     * Each file with content. A name with a path keeps its last part, since
+     * the API takes a file name alone.
+     *
+     * @param list<File> $files
+     *
+     * @return list<Attachment>
+     */
+    private static function attachments(#[\SensitiveParameter] array $files): array
+    {
+        $attachments = [];
+        foreach ($files as ['content' => $content, 'name' => $written, 'type' => $writtenType, 'contentId' => $contentId]) {
+            if ($content === '') {
+                continue;
+            }
+            $type = self::typeWithCharset($writtenType);
+            $name = self::lastSegment($written);
+            if ($name === '') {
+                $name = self::missingName($type, $attachments);
+            }
+            $attachments[] = Attachment::fromBytes($content, name: $name, contentType: $type, contentId: $contentId === '' ? $name : $contentId);
+        }
+
+        return $attachments;
+    }
+
+    /**
+     * As SMTP submission names a file without a name, so that a move to the
+     * driver changes no file's name.
+     *
+     * @param list<Attachment> $earlier
+     */
+    private static function missingName(string $type, #[\SensitiveParameter] array $earlier): string
+    {
+        $place = \count($earlier) + 1;
+        if (\strcasecmp(\explode(';', $type)[0], 'text/calendar') !== 0) {
+            return "bilaga-{$place}";
+        }
+
+        return \in_array('invite.ics', \array_column($earlier, 'name'), true) ? "invite-{$place}.ics" : 'invite.ics';
+    }
+
+    /**
+     * The API takes no parameter but a charset. As over SMTP, what it would
+     * refuse is dropped, so that the mail still goes.
+     */
+    private static function typeWithCharset(string $written): string
+    {
+        $type = \trim(\explode(';', $written)[0]);
+        $charset = self::parameterIn($written, 'charset') ?? '';
+
+        return \preg_match(self::CHARSET, $charset) === 1 ? "{$type}; charset={$charset}" : $type;
+    }
+
+    /** What follows a file name's last slash or backslash, as Twig names an image after its template path. */
+    private static function lastSegment(string $written): string
+    {
+        $tail = \strrchr(\strtr($written, '\\', '/'), '/');
+
+        return $tail === false ? $written : \substr($tail, 1);
+    }
+
+    /** A header's value in lower case, without its parameters; empty for a header that the part lacks. */
+    private static function value(#[\SensitiveParameter] Headers $headers, string $name): string
+    {
+        return \strtolower(\trim(\explode(';', $headers->get($name)?->getBodyAsString() ?? '')[0]));
+    }
+
+    /**
+     * A header's parameter, which the app may write into the value, as in
+     * the subtype `calendar; name="invite.ics"`; `null` for an empty one.
+     */
+    private static function parameter(#[\SensitiveParameter] Headers $headers, string $header, string $name): ?string
+    {
+        $written = $headers->get($header);
+        if (!$written instanceof UnstructuredHeader) {
+            return null;
+        }
+        $value = self::parameterIn($written->getValue(), $name) ?? ($written instanceof ParameterizedHeader ? $written->getParameter($name) : '');
+
+        return $value === '' ? null : $value;
+    }
+
+    private static function parameterIn(string $written, string $name): ?string
+    {
+        \preg_match_all(self::PARAMETER, $written, $parameters, \PREG_SET_ORDER);
+        foreach ($parameters as [, $key, $value]) {
+            if (\strcasecmp($key, $name) === 0) {
+                return \trim($value, " \t\"");
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * A body read whole, a stream rewound where it can be, in UTF-8; `null`
+     * for an empty one.
+     *
+     * @param null|resource|string $body
+     *
+     * @throws TransportException
+     */
+    private static function utf8(#[\SensitiveParameter] mixed $body, string $charset): ?string
+    {
+        if ($body === null) {
+            return null;
+        }
+        $text = (new TextPart($body))->getBody();
+        if ($text === '') {
+            return null;
+        }
+        if (\strcasecmp($charset, 'utf-8') === 0) {
+            return $text;
+        }
+        try {
+            $converted = \mb_convert_encoding($text, 'UTF-8', $charset);
+        } catch (\ValueError) {
+            $converted = false;
+        }
+        if ($converted === false) {
+            throw new TransportException("PHP cannot convert the message's text from {$charset} to UTF-8, which the API takes.");
+        }
+
+        return $converted;
+    }
+}

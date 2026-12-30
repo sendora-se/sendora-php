@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.15.3
+
+- The mailer driver sends every part of a body that your app builds with
+  `setBody()`, as SMTP submission does. Symfony's documentation puts a
+  calendar beside the text this way. Until now, the driver read only what
+  `text()`, `html()` and `attach()` set. So such a calendar was left out
+  without an error, and an email that set neither text nor HTML failed.
+- A `bcc()` address stays hidden in an email that Symfony has signed, as
+  with DKIM. Until now, the driver put such an address in `to`, where the
+  other recipients saw it. An address that a listener adds to the envelope
+  goes to `bcc` too.
+
 ## 1.15.2
 
 - The mailer driver sends a `text/calendar` file without a name as

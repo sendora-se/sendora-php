@@ -14,9 +14,7 @@ use Sendora\Types\ErrorCode;
 use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mailer\Transport\AbstractTransport;
-use Symfony\Component\Mime\Exception\ExceptionInterface as MimeException;
 use Symfony\Component\Mime\Message;
-use Symfony\Component\Mime\MessageConverter;
 
 /**
  * A transport for Symfony's mailer that sends through Sendora's API rather
@@ -81,12 +79,7 @@ final class SendoraTransport extends AbstractTransport
         if (!$original instanceof Message) {
             throw new TransportException('Sendora takes an Email or a Message, whose parts it can read, and this message is raw.');
         }
-        try {
-            $email = MessageConverter::toEmail($original);
-        } catch (MimeException $error) {
-            throw new TransportException("Sendora cannot read this message as an email: {$error->getMessage()}", 0, $error);
-        }
-        $arguments = MailerMapping::arguments($email, $message->getEnvelope(), $this->stream);
+        $arguments = MailerMapping::arguments($original, $message->getEnvelope(), $this->stream);
         try {
             $accepted = $this->client->email->send(...$arguments);
         } catch (ExceptionInterface $error) {

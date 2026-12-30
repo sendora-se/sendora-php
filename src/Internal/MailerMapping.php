@@ -14,7 +14,7 @@ use Symfony\Component\Mime\Header\Headers;
 use Symfony\Component\Mime\Header\MailboxListHeader;
 use Symfony\Component\Mime\Header\ParameterizedHeader;
 use Symfony\Component\Mime\Header\UnstructuredHeader;
-use Symfony\Component\Mime\Part\TextPart;
+use Symfony\Component\Mime\Message;
 
 /**
  * A Symfony email as the arguments of `email->send()`, read as Sendora's
@@ -61,10 +61,6 @@ final class MailerMapping
     private const SYMFONY_TRACKING_HEADER = 'X-Track';
     private const SYMFONY_FLAG = '/^[ \t]*(?:opens|clicks)[ \t]*=[ \t]*(?:true|false|default)[ \t]*\z/';
     private const MAX_HEADER_VALUE = 998;
-    /** A parameter of a media type, its value a quoted string or whatever stands before the next semicolon. */
-    private const TYPE_PARAMETER = '/;\s*([^\s=;]+)\s*=\s*("(?:[^"\\\\]|\\\\.)*"|[^;]*)/';
-    /** RFC 2045's token, within the 40 characters that RFC 2978 gives a charset's name. */
-    private const CHARSET = '/\A[A-Za-z0-9!#$%&\'*+.^_`{|}~-]{1,40}\z/';
 
     /**
      * @return SendArguments
@@ -73,13 +69,16 @@ final class MailerMapping
      */
     public static function arguments(
         #[\SensitiveParameter]
-        Email $email,
+        Message $message,
         #[\SensitiveParameter]
         Envelope $envelope,
         ?string $stream,
     ): array {
+        $isSigned = !$message instanceof Email;
+        $email = $isSigned ? new Email($message->getHeaders(), $message->getBody()) : $message;
         $headers = $email->getHeaders();
-        $recipients = self::recipients($email, $envelope);
+        $recipients = self::recipients($email, $envelope, $isSigned);
+        $content = MailerContent::of($email);
 
         return [
             'from' => self::from($email, $envelope),
@@ -88,10 +87,10 @@ final class MailerMapping
             'streamId' => self::first($headers, self::STREAM_HEADER) ?? $stream,
             'cc' => $recipients['cc'],
             'bcc' => $recipients['bcc'],
-            'text' => self::body($email->getTextBody(), $email->getTextCharset() ?? 'utf-8'),
-            'html' => self::body($email->getHtmlBody(), $email->getHtmlCharset() ?? 'utf-8'),
+            'text' => $content['text'],
+            'html' => $content['html'],
             'headers' => self::passed($headers),
-            'attachments' => self::attachments($email),
+            'attachments' => $content['attachments'],
             'tag' => self::tag($headers),
             'metadata' => self::metadata($headers),
             'idempotencyKey' => self::first($headers, self::IDEMPOTENCY_HEADER),
@@ -125,9 +124,14 @@ final class MailerMapping
 
     /**
      * Each of the envelope's recipients once, placed by the headers: To
-     * first, then Cc, then Bcc. A recipient that no header names was put
-     * there by a listener that rewrote the envelope, and goes to `to`. A
-     * header's address that the envelope lacks gets nothing.
+     * first, then Cc, then Bcc. One that no header names goes to `bcc`, so
+     * that nobody else sees it. A header's address that the envelope lacks
+     * gets nothing.
+     *
+     * The API requires a `to`, and a listener that redirects every email
+     * leaves none. Then the first unnamed recipient goes there. Symfony's
+     * signers hand over a plain `Message` without the Bcc header, so in it
+     * that recipient may be a hidden copy, and has to be alone.
      *
      * @return array{to: list<Recipient>, cc: list<Recipient>, bcc: list<Recipient>}
      */
@@ -136,6 +140,7 @@ final class MailerMapping
         Email $email,
         #[\SensitiveParameter]
         Envelope $envelope,
+        bool $isSigned,
     ): array {
         $named = [];
         foreach (['to' => $email->getTo(), 'cc' => $email->getCc(), 'bcc' => $email->getBcc()] as $kind => $addresses) {
@@ -146,8 +151,14 @@ final class MailerMapping
         $placed = ['to' => [], 'cc' => [], 'bcc' => []];
         foreach ($envelope->getRecipients() as $recipient) {
             $key = self::key($recipient);
-            [$kind, $address] = $named[$key] ?? ['to', $recipient];
+            [$kind, $address] = $named[$key] ?? ['bcc', $recipient];
             $placed[$kind][$key] ??= self::recipient($address);
+        }
+        $unnamed = \array_key_first(\array_diff_key($placed['bcc'], $named));
+        $isAlone = \count($placed['cc']) + \count($placed['bcc']) === 1;
+        if ($placed['to'] === [] && $unnamed !== null && ($isAlone || !$isSigned)) {
+            $placed['to'][] = $placed['bcc'][$unnamed];
+            unset($placed['bcc'][$unnamed]);
         }
 
         return ['to' => \array_values($placed['to']), 'cc' => \array_values($placed['cc']), 'bcc' => \array_values($placed['bcc'])];
@@ -170,113 +181,6 @@ final class MailerMapping
         $name = $address->getName();
 
         return ['email' => $address->getEncodedAddress(), 'name' => $name === '' ? null : $name];
-    }
-
-    /**
-     * A body read whole, a stream rewound where it can be, in UTF-8; `null`
-     * for an empty one.
-     *
-     * @param null|resource|string $body
-     *
-     * @throws TransportException
-     */
-    private static function body(#[\SensitiveParameter] mixed $body, string $charset): ?string
-    {
-        if ($body === null) {
-            return null;
-        }
-        $text = (new TextPart($body))->getBody();
-        if ($text === '') {
-            return null;
-        }
-        if (\strcasecmp($charset, 'utf-8') === 0) {
-            return $text;
-        }
-        try {
-            $converted = \mb_convert_encoding($text, 'UTF-8', $charset);
-        } catch (\ValueError) {
-            $converted = false;
-        }
-        if ($converted === false) {
-            throw new TransportException("PHP cannot convert the message's text from {$charset} to UTF-8, which the API takes.");
-        }
-
-        return $converted;
-    }
-
-    /**
-     * Each attachment with content. A name with a path keeps its last part,
-     * since the API takes a file name alone. Only an inline part has a
-     * content id: its own, or else the file name, which the HTML's `cid:`
-     * names.
-     *
-     * @return list<Attachment>
-     */
-    private static function attachments(#[\SensitiveParameter] Email $email): array
-    {
-        $attachments = [];
-        foreach ($email->getAttachments() as $part) {
-            $bytes = $part->getBody();
-            if ($bytes === '') {
-                continue;
-            }
-            $written = $part->getFilename() ?? '';
-            $type = self::typeWithCharset($part->getContentType());
-            $name = self::lastSegment($written);
-            if ($name === '') {
-                $name = self::missingName($type, $attachments);
-            }
-            $contentId = null;
-            if ($part->getDisposition() === 'inline') {
-                $contentId = $part->hasContentId() ? $part->getContentId() : ($written === '' ? $name : $written);
-            }
-            $attachments[] = Attachment::fromBytes($bytes, name: $name, contentType: $type, contentId: $contentId);
-        }
-
-        return $attachments;
-    }
-
-    /**
-     * As SMTP submission names a file without a name, so that a move to the
-     * driver changes no file's name.
-     *
-     * @param list<Attachment> $earlier
-     */
-    private static function missingName(string $type, #[\SensitiveParameter] array $earlier): string
-    {
-        $place = \count($earlier) + 1;
-        if (\strcasecmp(\explode(';', $type)[0], 'text/calendar') !== 0) {
-            return "bilaga-{$place}";
-        }
-
-        return \in_array('invite.ics', \array_column($earlier, 'name'), true) ? "invite-{$place}.ics" : 'invite.ics';
-    }
-
-    /**
-     * The API takes no parameter but a charset. As over SMTP, what it would
-     * refuse is dropped, so that the mail still goes.
-     */
-    private static function typeWithCharset(string $written): string
-    {
-        $type = \trim(\explode(';', $written)[0]);
-        \preg_match_all(self::TYPE_PARAMETER, $written, $parameters, \PREG_SET_ORDER);
-        foreach ($parameters as [, $name, $value]) {
-            if (\strcasecmp($name, 'charset') === 0) {
-                $charset = \trim($value, " \t\"");
-
-                return \preg_match(self::CHARSET, $charset) === 1 ? "{$type}; charset={$charset}" : $type;
-            }
-        }
-
-        return $type;
-    }
-
-    /** What follows a file name's last slash or backslash, as Twig names an image after its template path. */
-    private static function lastSegment(string $written): string
-    {
-        $tail = \strrchr(\strtr($written, '\\', '/'), '/');
-
-        return $tail === false ? $written : \substr($tail, 1);
     }
 
     /**
