@@ -30,6 +30,20 @@ final class MailerContent
 {
     /** A parameter of a header, its value a quoted string or whatever stands before the next semicolon. */
     private const PARAMETER = '/;\s*([^\s=;]+)\s*=\s*("(?:[^"\\\\]|\\\\.)*"|[^;]*)/';
+    /**
+     * SMTP submission reads each of these as the wider charset that holds
+     * it. A text with a € or a curly quote often says ISO-8859-1.
+     */
+    private const WIDER_CHARSETS = [
+        'iso-8859-1' => 'Windows-1252',
+        'iso8859-1' => 'Windows-1252',
+        'latin1' => 'Windows-1252',
+        'iso-8859-9' => 'Windows-1254',
+        'iso8859-9' => 'Windows-1254',
+        'latin5' => 'Windows-1254',
+        'us-ascii' => 'UTF-8',
+        'ascii' => 'UTF-8',
+    ];
     /** RFC 2045's token, within the 40 characters that RFC 2978 gives a charset's name. */
     private const CHARSET = '/\A[A-Za-z0-9!#$%&\'*+.^_`{|}~-]{1,40}\z/';
 
@@ -51,22 +65,24 @@ final class MailerContent
             $text = self::utf8($email->getTextBody(), $email->getTextCharset() ?? 'utf-8');
             $html = self::utf8($email->getHtmlBody(), $email->getHtmlCharset() ?? 'utf-8');
         }
+        $images = new MailerImages($html ?? '');
         $files = [];
         $contents = [];
         foreach ($parts as $part) {
             if (self::kind($part['headers']) === null) {
-                $files[] = self::ownFile($part, $html ?? '');
+                $files[] = self::ownFile($part, $images);
                 $contents[] = $part['content'];
             }
         }
-        foreach ($email->getAttachments() as $part) {
-            $file = self::attachedFile($part);
+        $contentIds = $images->contentIds($email->getAttachments());
+        foreach ($email->getAttachments() as $place => $part) {
+            $file = self::attachedFile($part, $contentIds[$place]);
             if (!\in_array($file['content'], $contents, true)) {
                 $files[] = $file;
             }
         }
 
-        return ['text' => $text, 'html' => $html, 'attachments' => self::attachments($files)];
+        return ['text' => $text, 'html' => $html === null ? null : $images->html(), 'attachments' => self::attachments($files)];
     }
 
     /**
@@ -172,7 +188,7 @@ final class MailerContent
      *
      * @return File
      */
-    private static function ownFile(#[\SensitiveParameter] array $part, #[\SensitiveParameter] string $html): array
+    private static function ownFile(#[\SensitiveParameter] array $part, #[\SensitiveParameter] MailerImages $images): array
     {
         ['content' => $content, 'headers' => $headers] = $part;
         if (\str_starts_with(self::value($headers, 'Content-Type'), 'text/') && self::value($headers, 'Content-Transfer-Encoding') === 'quoted-printable') {
@@ -184,7 +200,7 @@ final class MailerContent
             'content' => $content,
             'name' => $name,
             'type' => $headers->get('Content-Type')?->getBodyAsString() ?? '',
-            'contentId' => self::ownContentId($headers, $name, $html),
+            'contentId' => self::ownContentId($headers, $name, $images),
         ];
     }
 
@@ -193,32 +209,32 @@ final class MailerContent
      * has an image from `embed()` without one, if only its CSS names the
      * image, and then the file name is the id.
      */
-    private static function ownContentId(#[\SensitiveParameter] Headers $headers, string $name, #[\SensitiveParameter] string $html): ?string
+    private static function ownContentId(#[\SensitiveParameter] Headers $headers, string $name, #[\SensitiveParameter] MailerImages $images): ?string
     {
         $written = \trim($headers->get('Content-ID')?->getBodyAsString() ?? '', '<> ');
         if ($written !== '') {
             return $written;
         }
-        $isNamed = $name !== '' && \str_contains($html, "cid:{$name}");
 
-        return $isNamed && self::value($headers, 'Content-Disposition') === 'inline' ? $name : null;
+        return self::value($headers, 'Content-Disposition') === 'inline' ? $images->idInHtml($name) : null;
     }
 
     /**
-     * A file from `attach()` or `embed()`. Only an inline one has a content
-     * id: its own, or else the file name, which the HTML's `cid:` names.
+     * A file from `attach()` or `embed()`. The app may give its charset as a
+     * header's parameter, which `getContentType()` leaves out.
      *
      * @return File
      */
-    private static function attachedFile(#[\SensitiveParameter] DataPart $part): array
+    private static function attachedFile(#[\SensitiveParameter] DataPart $part, ?string $contentId): array
     {
-        $name = $part->getFilename() ?? '';
-        $contentId = null;
-        if ($part->getDisposition() === 'inline') {
-            $contentId = $part->hasContentId() ? $part->getContentId() : $name;
-        }
+        $charset = self::parameter($part->getHeaders(), 'Content-Type', 'charset');
 
-        return ['content' => $part->getBody(), 'name' => $name, 'type' => $part->getContentType(), 'contentId' => $contentId];
+        return [
+            'content' => $part->getBody(),
+            'name' => $part->getFilename() ?? '',
+            'type' => $part->getContentType() . ($charset === null ? '' : "; charset={$charset}"),
+            'contentId' => $contentId,
+        ];
     }
 
     /**
@@ -337,7 +353,7 @@ final class MailerContent
             return $text;
         }
         try {
-            $converted = \mb_convert_encoding($text, 'UTF-8', $charset);
+            $converted = \mb_convert_encoding($text, 'UTF-8', self::WIDER_CHARSETS[\strtolower($charset)] ?? $charset);
         } catch (\ValueError) {
             $converted = false;
         }

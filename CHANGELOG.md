@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.15.4
+
+- The mailer driver shows each image that the HTML names by its file name or
+  its content id, as SMTP submission does. Until now, three kinds went as
+  plain attachments and left an empty place in the email:
+  - an image from `attach()`
+  - an image with `setContentId()` but without `asInline()`
+  - an image from `embed()`, after a failover from a transport that had read
+    the email
+- An embedded image may have any file name. Until now, a space in the name
+  failed the send, and a letter outside ASCII could make the email bounce.
+- A text that says ISO-8859-1 keeps characters that only Windows-1252 has,
+  such as € and curly quotes. Until now, they became control characters.
+- A file keeps the charset that you give as a parameter of its
+  `Content-Type` header.
+
 ## 1.15.3
 
 - The mailer driver sends every part of a body that your app builds with
