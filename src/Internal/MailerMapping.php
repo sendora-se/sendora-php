@@ -57,7 +57,14 @@ final class MailerMapping
     private const IDEMPOTENCY_HEADER = 'X-Sendora-Idempotency-Key';
     private const TRACK_OPENS_HEADER = 'X-Sendora-Track-Opens';
     private const TRACK_LINKS_HEADER = 'X-Sendora-Track-Links';
+    /** Symfony's `TrackingHeader`, read by its name, since Symfony has the class only from 8.2 on. */
+    private const SYMFONY_TRACKING_HEADER = 'X-Track';
+    private const SYMFONY_FLAG = '/^[ \t]*(?:opens|clicks)[ \t]*=[ \t]*(?:true|false|default)[ \t]*\z/';
     private const MAX_HEADER_VALUE = 998;
+    /** A parameter of a media type, its value a quoted string or whatever stands before the next semicolon. */
+    private const TYPE_PARAMETER = '/;\s*([^\s=;]+)\s*=\s*("(?:[^"\\\\]|\\\\.)*"|[^;]*)/';
+    /** RFC 2045's token, within the 40 characters that RFC 2978 gives a charset's name. */
+    private const CHARSET = '/\A[A-Za-z0-9!#$%&\'*+.^_`{|}~-]{1,40}\z/';
 
     /**
      * @return SendArguments
@@ -88,8 +95,8 @@ final class MailerMapping
             'tag' => self::tag($headers),
             'metadata' => self::metadata($headers),
             'idempotencyKey' => self::first($headers, self::IDEMPOTENCY_HEADER),
-            'trackOpens' => self::tracking($headers, self::TRACK_OPENS_HEADER),
-            'trackLinks' => self::tracking($headers, self::TRACK_LINKS_HEADER),
+            'trackOpens' => self::tracking($headers, self::TRACK_OPENS_HEADER, 'opens'),
+            'trackLinks' => self::tracking($headers, self::TRACK_LINKS_HEADER, 'clicks'),
         ];
     }
 
@@ -223,10 +230,29 @@ final class MailerMapping
             if ($part->getDisposition() === 'inline') {
                 $contentId = $part->hasContentId() ? $part->getContentId() : ($written === '' ? $name : $written);
             }
-            $attachments[] = Attachment::fromBytes($bytes, name: $name, contentType: $part->getContentType(), contentId: $contentId);
+            $attachments[] = Attachment::fromBytes($bytes, name: $name, contentType: self::typeWithCharset($part->getContentType()), contentId: $contentId);
         }
 
         return $attachments;
+    }
+
+    /**
+     * The API takes no parameter but a charset. As over SMTP, what it would
+     * refuse is dropped, so that the mail still goes.
+     */
+    private static function typeWithCharset(string $written): string
+    {
+        $type = \trim(\explode(';', $written)[0]);
+        \preg_match_all(self::TYPE_PARAMETER, $written, $parameters, \PREG_SET_ORDER);
+        foreach ($parameters as [, $name, $value]) {
+            if (\strcasecmp($name, 'charset') === 0) {
+                $charset = \trim($value, " \t\"");
+
+                return \preg_match(self::CHARSET, $charset) === 1 ? "{$type}; charset={$charset}" : $type;
+            }
+        }
+
+        return $type;
     }
 
     /** What follows a file name's last slash or backslash, as Twig names an image after its template path. */
@@ -248,7 +274,7 @@ final class MailerMapping
         $firsts = [];
         foreach (self::all($headers) as $header) {
             $name = $header->getName();
-            if (self::passes($name)) {
+            if (self::passes($name) && self::symfonyFlags($header) === []) {
                 $firsts[\strtolower($name)] ??= [$name, self::value($header)];
             }
         }
@@ -390,13 +416,18 @@ final class MailerMapping
     }
 
     /**
-     * An empty value throws, as over SMTP, though an empty tag counts as
-     * none: PHP writes `false` as an empty string, and dropping the header
-     * would leave the stream's switch to decide.
+     * Sendora's own header's switch, or else `false` where Symfony's turns
+     * the flag off. Symfony's turns nothing on: the API refuses a `true`
+     * from an account that has not confirmed tracking, so the mail would
+     * fail.
+     *
+     * An empty value of Sendora's own throws, as over SMTP, though an empty
+     * tag counts as none: PHP writes `false` as an empty string, and
+     * dropping the header would leave the stream's switch to decide.
      *
      * @throws TransportException
      */
-    private static function tracking(#[\SensitiveParameter] Headers $headers, string $name): ?bool
+    private static function tracking(#[\SensitiveParameter] Headers $headers, string $name, string $symfonyFlag): ?bool
     {
         $values = [];
         foreach (self::all($headers, $name) as $header) {
@@ -410,7 +441,43 @@ final class MailerMapping
             throw new TransportException("{$name} is true or false, and this message gives both.");
         }
 
-        return $values === [] ? null : \in_array('true', $values, true);
+        if ($values === []) {
+            return self::isOffInSymfonys($headers, $symfonyFlag) ? false : null;
+        }
+
+        return \in_array('true', $values, true);
+    }
+
+    private static function isOffInSymfonys(#[\SensitiveParameter] Headers $headers, string $flag): bool
+    {
+        foreach (self::all($headers, self::SYMFONY_TRACKING_HEADER) as $header) {
+            if (\in_array("{$flag}=false", self::symfonyFlags($header), true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The flags of Symfony's tracking header, such as `opens=false`. None
+     * for any other header, and for an app's own `X-Track` in another form.
+     *
+     * @return list<string>
+     */
+    private static function symfonyFlags(#[\SensitiveParameter] HeaderInterface $header): array
+    {
+        if (\strcasecmp($header->getName(), self::SYMFONY_TRACKING_HEADER) !== 0) {
+            return [];
+        }
+        $flags = [];
+        foreach (\explode(';', \strtolower(self::value($header))) as $part) {
+            if (\preg_match(self::SYMFONY_FLAG, $part) === 1) {
+                $flags[] = \str_replace([' ', "\t"], '', $part);
+            }
+        }
+
+        return $flags;
     }
 
     /** The first value of the headers of a name, an empty one counting as none. */

@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.15.0
+
+- The mailer driver follows Symfony's own tracking header, `X-Track`, as SMTP
+  submission does. `TrackingHeader` and the option
+  `framework.mailer.tracking` set it from Symfony 8.2 on. `opens=false`
+  leaves out open tracking, and `clicks=false` click tracking. Until now,
+  only the stream's switches counted, and the recipient got the header.
+- The header can only turn tracking off. Where it says `true`, the stream's
+  switches decide, as before. To track one email on a stream whose switches
+  are off, set `X-Sendora-Track-Opens` or `X-Sendora-Track-Links` to `true`.
+- The mailer driver keeps the charset of an attachment's type and drops its
+  other parameters, as SMTP submission does. Until now, such a parameter
+  failed the send, as with a calendar invitation typed
+  `text/calendar; method=REQUEST`. The invitation still arrives with its
+  method, which Sendora reads from the file.
+
 ## 1.14.1
 
 - The doc comments of `MessageEvent`, `BouncedDetails` and

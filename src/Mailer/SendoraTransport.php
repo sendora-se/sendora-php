@@ -40,9 +40,11 @@ use Symfony\Component\Mime\MessageConverter;
  * `X-Sendora-Idempotency-Key` the send's idempotency key.
  * `X-Sendora-Track-Opens` and `X-Sendora-Track-Links`, `true` or `false`,
  * switch tracking on or off for the message, whatever its stream's
- * switches say. Reply-To, the thread's and the unsubscribe headers and
- * every other `X-` header pass on. After a send, the sent message's
- * `getMessageId()` is Sendora's id.
+ * switches say. Symfony's own `TrackingHeader`, or `X-Track`, can only
+ * turn it off: where it says `true`, the stream's switches decide.
+ * Reply-To, the thread's and the unsubscribe headers and every other `X-`
+ * header pass on. After a send, the sent message's `getMessageId()` is
+ * Sendora's id.
  */
 final class SendoraTransport extends AbstractTransport
 {
