@@ -118,11 +118,12 @@ class Domains
     }
 
     /**
-     * Looks both records up now, and returns the domain as it stands with
+     * Looks the records up now, and returns the domain as it stands with
      * what each lookup found in `check`: `ok`, `missing`, `mismatch` or
      * `dns_error`. A `dns_error` changes nothing, and a verified domain
      * whose record is found missing stays verified for 24 hours
-     * (`failingSince`).
+     * (`failingSince`). A new DKIM key signs from the check that finds its
+     * record.
      *
      * ```php
      * $checked = $account->domains->verify($domainId);
@@ -139,6 +140,49 @@ class Domains
             new Call('POST', Wire::path('/v1/domains/{}/verify', $domainId), idempotent: true),
             VerifiedDomain::fromWire(...),
         );
+    }
+
+    /**
+     * Creates a new DKIM key beside the one that signs the domain's mail,
+     * the first step to rotate the key. Add the DNS record in `newDkim`, and
+     * leave the record that is there. Sendora looks for the new one at least
+     * once an hour, and `verify()` looks now. From the check that finds it,
+     * the new key signs and the old key is gone. If a new key waits already,
+     * the answer holds that one.
+     *
+     * ```php
+     * $rotating = $account->domains->createNewDkimKey($domainId);
+     * echo $rotating->newDkim?->host, ' ', $rotating->newDkim?->value, "\n";
+     * ```
+     *
+     * @throws NotFoundException the account has no domain with the id
+     * @throws SendoraException the call failed
+     * @throws InvalidArgumentException the id is empty, `.` or `..`; nothing was sent
+     */
+    public function createNewDkimKey(string $domainId): SendingDomain
+    {
+        return $this->caller->json(
+            new Call('POST', Wire::path('/v1/domains/{}/new-dkim-key', $domainId), idempotent: true),
+            SendingDomain::fromWire(...),
+        );
+    }
+
+    /**
+     * Deletes the new DKIM key while it waits for its DNS record. The key
+     * that signs goes on signing. A delete repeated after a lost answer
+     * whose first attempt took effect throws `not_found`.
+     *
+     * ```php
+     * $account->domains->deleteNewDkimKey($domainId);
+     * ```
+     *
+     * @throws NotFoundException the account has no domain with the id, or no new key waits, such as when it signs already
+     * @throws SendoraException the call failed
+     * @throws InvalidArgumentException the id is empty, `.` or `..`; nothing was sent
+     */
+    public function deleteNewDkimKey(string $domainId): void
+    {
+        $this->caller->nothing(new Call('DELETE', Wire::path('/v1/domains/{}/new-dkim-key', $domainId), idempotent: true, expect: Expect::Nothing));
     }
 
     /**

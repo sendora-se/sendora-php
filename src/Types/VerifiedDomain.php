@@ -22,6 +22,8 @@ final readonly class VerifiedDomain implements \JsonSerializable
      * @param null|\DateTimeImmutable $failingSince when a check first found a record of this verified domain missing or wrong; the first check 24 hours after that which still misses one ends the verification
      * @param CnameRecord $returnPath the return-path record, which also satisfies SPF
      * @param TxtRecord $dkim the DKIM public key record
+     * @param null|NewDkimRecord $newDkim a new DKIM key that waits for its DNS record. The key in `dkim` goes on signing the domain's mail until Sendora finds this record. Then this key signs and stands in `dkim`
+     * @param list<OldDkimRecord> $oldDkim the DNS records of earlier DKIM keys, the oldest first. Mail signed with such a key may still be on its way, so its record must stay until `keepUntil`. An entry goes once Sendora finds that its record is gone
      * @param bool $requireTls whether the domain's mail goes over TLS or not at all. When `true`, an email that the receiving mail server cannot take over TLS bounces. When `false`, TLS is used wherever that server offers it
      * @param DomainCheck $check what each lookup found
      */
@@ -34,6 +36,8 @@ final readonly class VerifiedDomain implements \JsonSerializable
         public ?\DateTimeImmutable $failingSince,
         public CnameRecord $returnPath,
         public TxtRecord $dkim,
+        public ?NewDkimRecord $newDkim,
+        public array $oldDkim,
         public bool $requireTls,
         public DomainCheck $check,
         private ?JsonObject $json = null,
@@ -51,6 +55,8 @@ final readonly class VerifiedDomain implements \JsonSerializable
             failingSince: Json::nullableTime($json, 'failingSince'),
             returnPath: CnameRecord::fromWire(Json::object($json, 'returnPath')),
             dkim: TxtRecord::fromWire(Json::object($json, 'dkim')),
+            newDkim: Json::nullableObject($json, 'newDkim', NewDkimRecord::fromWire(...)),
+            oldDkim: \array_map(OldDkimRecord::fromWire(...), Json::objects($json, 'oldDkim')),
             requireTls: Json::bool($json, 'requireTls'),
             check: DomainCheck::fromWire(Json::object($json, 'check')),
             json: $json,

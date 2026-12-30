@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.16.0
+
+- A domain can get a new DKIM key while its mail goes on. Create one with the
+  new `domains->createNewDkimKey($domainId)`, and add the DNS record in
+  `newDkim`. The old key signs until Sendora finds that record.
+  `domains->deleteNewDkimKey($domainId)` drops a new key that still waits.
+  An administrator can do both in the dashboard.
+- Every sending domain in an answer has `newDkim` and `oldDkim`. An entry of
+  `oldDkim` names the record of an earlier key, which may go after
+  `keepUntil`.
+- The `check` that `domains->verify()` answers has `newDkim`.
+
 ## 1.15.4
 
 - The mailer driver shows each image that the HTML names by its file name or

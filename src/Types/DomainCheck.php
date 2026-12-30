@@ -17,12 +17,15 @@ final readonly class DomainCheck implements \JsonSerializable
     /**
      * @param string $returnPath the return-path record's lookup; `RecordCheck` lists the values this release knows, so a `match` over it needs a `default` arm
      * @param string $dkim the DKIM record's lookup, from the same set
+     * @param null|string $newDkim the new DKIM key's lookup, from the same set; `null` when no new key waits, or no longer does since this check found its record
      */
     public function __construct(
         #[Values(RecordCheck::class)]
         public string $returnPath,
         #[Values(RecordCheck::class)]
         public string $dkim,
+        #[Values(RecordCheck::class)]
+        public ?string $newDkim,
         private ?JsonObject $json = null,
     ) {}
 
@@ -32,6 +35,7 @@ final readonly class DomainCheck implements \JsonSerializable
         return new self(
             returnPath: Json::string($json, 'returnPath'),
             dkim: Json::string($json, 'dkim'),
+            newDkim: Json::nullableString($json, 'newDkim'),
             json: $json,
         );
     }
