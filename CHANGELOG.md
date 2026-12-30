@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.15.1
+
+- `inbound->get()`, `inbound->raw()` and `inbound->attachment()` throw
+  `InvalidArgumentException` before any request if the message's id is
+  `domains`. The API has another route there. No other call changes.
+
 ## 1.15.0
 
 - The mailer driver follows Symfony's own tracking header, `X-Track`, as SMTP

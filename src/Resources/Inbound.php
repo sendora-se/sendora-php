@@ -154,12 +154,12 @@ class Inbound
      * @throws NotFoundException no received message of this server has the id
      * @throws ConflictException its content cannot be opened (`content_unreadable`)
      * @throws SendoraException the call failed
-     * @throws InvalidArgumentException the id is empty, `.` or `..`; nothing was sent
+     * @throws InvalidArgumentException the id is empty, `.`, `..` or `domains`; nothing was sent
      */
     public function get(string $inboundMessageId): InboundMessageDetail
     {
         return $this->caller->json(
-            new Call('GET', Wire::path('/v1/inbound/{}', $inboundMessageId), idempotent: true),
+            new Call('GET', Wire::path('/v1/inbound/{}', self::messageId($inboundMessageId)), idempotent: true),
             InboundMessageDetail::fromWire(...),
         );
     }
@@ -177,11 +177,11 @@ class Inbound
      * @throws ApiStatusException the stream's content window has passed (`content_expired`, 410)
      * @throws ConflictException its content cannot be opened (`content_unreadable`)
      * @throws SendoraException the call failed
-     * @throws InvalidArgumentException the id is empty, `.` or `..`; nothing was sent
+     * @throws InvalidArgumentException the id is empty, `.`, `..` or `domains`; nothing was sent
      */
     public function raw(string $inboundMessageId): string
     {
-        return $this->caller->bytes(new Call('GET', Wire::path('/v1/inbound/{}/raw', $inboundMessageId), idempotent: true, expect: Expect::Bytes));
+        return $this->caller->bytes(new Call('GET', Wire::path('/v1/inbound/{}/raw', self::messageId($inboundMessageId)), idempotent: true, expect: Expect::Bytes));
     }
 
     /**
@@ -200,13 +200,13 @@ class Inbound
      * @throws ApiStatusException the stream's content window has passed (`content_expired`, 410)
      * @throws ConflictException its content cannot be opened (`content_unreadable`)
      * @throws SendoraException the call failed
-     * @throws InvalidArgumentException an id is empty, `.` or `..`; nothing was sent
+     * @throws InvalidArgumentException an id is empty, `.` or `..`, or the message's id is `domains`; nothing was sent
      */
     public function attachment(string $inboundMessageId, string $attachmentId): string
     {
         return $this->caller->bytes(new Call(
             'GET',
-            Wire::path('/v1/inbound/{}/attachments/{}', $inboundMessageId, $attachmentId),
+            Wire::path('/v1/inbound/{}/attachments/{}', self::messageId($inboundMessageId), $attachmentId),
             idempotent: true,
             expect: Expect::Bytes,
         ));
@@ -220,5 +220,15 @@ class Inbound
     public function __debugInfo(): array
     {
         return ['baseUrl' => $this->caller->baseUrl];
+    }
+
+    /** The API keeps the server's inbound domains at `/v1/inbound/domains`. */
+    private static function messageId(string $inboundMessageId): string
+    {
+        if ($inboundMessageId === 'domains') {
+            throw new InvalidArgumentException('inboundMessageId is "domains", which would send the request to another route.');
+        }
+
+        return $inboundMessageId;
     }
 }

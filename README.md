@@ -771,7 +771,8 @@ the API's message.
 
 A bad argument throws the SDK's `InvalidArgumentException` before any
 request: a key with a character no key has, a string that is not UTF-8,
-or a path id that is empty, `.` or `..`. It extends PHP's own, and is no
+or a path id that is empty, `.` or `..`. So does `domains` as a received
+message's id. The exception extends PHP's own, and is no
 `SendoraException`, since nothing was sent. Both implement
 `ExceptionInterface`, so `catch (ExceptionInterface $error)` catches
 everything the SDK throws.
@@ -886,7 +887,13 @@ status, before your release does. So such a property is a `string`,
 which takes the new value rather than failing the call. A backed enum,
 such as `RecipientStatus`, lists the values the release knows. Compare
 with `RecipientStatus::Delivered->value`, or use `tryFrom()`. A `match`
-over such a property keeps a `default` arm.
+over such a property keeps a `default` arm. Two properties differ:
+
+- An exception's `scope` that the release does not know is `null`.
+- A batch's result is read as one of two classes by its `status`. A new
+  `status` has no class, so `sendBatch()` throws
+  `ResponseValidationException`. The batch took effect, and a retry under
+  the exception's `idempotencyKey` sends nothing twice.
 
 A field newer than your release is not a property yet, but every answer
 keeps what the API sent. `$answer->toArray()` returns it as arrays, with
