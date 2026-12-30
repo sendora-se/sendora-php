@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace Sendora\Types;
 
 /**
- * Where a broadcast stands: `accepted` until the first message leaves,
- * `processing` while messages leave, `completed` when every message has
- * left or failed, `cancelled` once cancelled.
+ * Where a broadcast stands: `accepted` until the first message is handed to
+ * the mail server, `processing` while messages are handed over, `completed`
+ * once every message is handed over or has failed, `cancelled` once
+ * cancelled.
  */
 enum BroadcastStatus: string
 {

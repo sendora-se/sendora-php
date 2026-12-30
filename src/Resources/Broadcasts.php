@@ -84,7 +84,7 @@ class Broadcasts
      * @param null|string $tag a label of up to 100 characters, on the broadcast and every message
      * @param null|array<array-key, string> $metadata up to 20 pairs of your own, on the broadcast and every message, their keys sent as given
      * @param null|string $idempotencyKey 1 to 255 characters naming this broadcast, none of them a control character or beyond U+00FF. The API keeps a key for 24 hours. Give your own to repeat a broadcast safely from another process.
-     * @param null|bool $trackOpens whether the opens of every message are tracked, whatever the stream's switch says; the stream decides when left out. `true` throws `tracking_not_confirmed` until an administrator has first switched tracking on in the dashboard, and `tracking_unavailable` where tracking is not open to the account.
+     * @param null|bool $trackOpens whether the opens of every message are tracked, whatever the stream's switch says; the stream decides when left out. `true` throws `tracking_not_confirmed` until an administrator has first switched tracking on in the dashboard, and `tracking_unavailable` if Sendora has withdrawn tracking from the account.
      * @param null|bool $trackLinks whether the links of every message are tracked, whatever the stream's switch says; the stream decides when left out. `true` is refused as for `trackOpens`.
      *
      * @throws SendoraException the broadcast was refused or failed; its `idempotencyKey` is the key it went under, for repeating it later
@@ -160,8 +160,8 @@ class Broadcasts
 
     /**
      * A broadcast and how far it has come. `released` and `failed` move as
-     * the worker hands its messages over, and `status` is `completed` once
-     * nothing is left.
+     * Sendora hands its messages to the mail server, and `status` is
+     * `completed` once every message is handed over or has failed.
      *
      * ```php
      * $broadcast = $sendora->broadcasts->get($broadcastId);
@@ -183,18 +183,19 @@ class Broadcasts
     }
 
     /**
-     * Holds every message not yet handed to the mail server. Those count
-     * as `failed`, and a message already on its way is delivered. A cancel
-     * repeated after a lost answer, whose first attempt took effect,
-     * throws `broadcast_not_open`, as a completed or cancelled broadcast
-     * does.
+     * Stops every message of the broadcast that has not left Sendora, also
+     * those that wait at its mail server. They count as `failed`, and
+     * `released` then counts the messages that had left. A completed
+     * broadcast can be cancelled while any of its messages waits. A cancel
+     * repeated after a lost answer, whose first attempt took effect, throws
+     * `broadcast_not_open`.
      *
      * ```php
      * $cancelled = $sendora->broadcasts->cancel($broadcastId);
      * echo $cancelled->failed, " messages held back\n";
      * ```
      *
-     * @throws ConflictException the broadcast is completed or cancelled (`broadcast_not_open`)
+     * @throws ConflictException the broadcast is cancelled already, or completed with no message left to stop (`broadcast_not_open`)
      * @throws NotFoundException no broadcast of this server has the id
      * @throws SendoraException the call failed
      * @throws InvalidArgumentException the id is empty, `.` or `..`; nothing was sent

@@ -19,11 +19,11 @@ final readonly class BroadcastDetail extends Broadcast
      * @param null|string $tag the label it was sent with
      * @param array<array-key, string> $metadata the pairs it was sent with, their keys as they were sent
      * @param int $total the messages stored, after suppressed addresses were dropped
-     * @param int $released the messages handed to the mail server so far
-     * @param int $failed the messages that could not be handed over, cancelled ones included
+     * @param int $released the messages handed to the mail server so far; once the broadcast is cancelled, those that had left it
+     * @param int $failed the messages that could not be handed over, and those that a cancel stopped
      * @param int $suppressed the addresses dropped for standing on the stream's suppression list
      * @param \DateTimeImmutable $submittedAt when it was accepted, in UTC
-     * @param null|\DateTimeImmutable $completedAt when nothing was left to send, or it was cancelled
+     * @param null|\DateTimeImmutable $completedAt when every message was handed over or had failed, or the broadcast was cancelled
      * @param int $opened the recipients with an open, machines' included, or a click that was likely a person's
      * @param int $openedByPeople those of them likely to be people
      * @param int $clicked the recipients who clicked a link, machines' included

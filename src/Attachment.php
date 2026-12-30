@@ -36,7 +36,7 @@ final class Attachment
     /**
      * An attachment from bytes in memory.
      *
-     * @param null|string $contentId the id that an HTML part's `cid:` reference names, for an inline image
+     * @param null|string $contentId the id that the HTML names after `cid:` to show the file, which is otherwise an ordinary attachment
      */
     public static function fromBytes(
         #[\SensitiveParameter]
@@ -52,7 +52,7 @@ final class Attachment
      * An attachment from a file, named after the file unless `name` says
      * otherwise, since an upload's file has a temporary name.
      *
-     * @param null|string $contentId the id that an HTML part's `cid:` reference names, for an inline image
+     * @param null|string $contentId the id that the HTML names after `cid:` to show the file, which is otherwise an ordinary attachment
      *
      * @throws InvalidArgumentException the file cannot be read
      */

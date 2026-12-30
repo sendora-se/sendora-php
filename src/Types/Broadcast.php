@@ -23,11 +23,11 @@ readonly class Broadcast implements \JsonSerializable
      * @param null|string $tag the label it was sent with
      * @param array<array-key, string> $metadata the pairs it was sent with, their keys as they were sent
      * @param int $total the messages stored, after suppressed addresses were dropped
-     * @param int $released the messages handed to the mail server so far
-     * @param int $failed the messages that could not be handed over, cancelled ones included
+     * @param int $released the messages handed to the mail server so far; once the broadcast is cancelled, those that had left it
+     * @param int $failed the messages that could not be handed over, and those that a cancel stopped
      * @param int $suppressed the addresses dropped for standing on the stream's suppression list
      * @param \DateTimeImmutable $submittedAt when it was accepted, in UTC
-     * @param null|\DateTimeImmutable $completedAt when nothing was left to send, or it was cancelled
+     * @param null|\DateTimeImmutable $completedAt when every message was handed over or had failed, or the broadcast was cancelled
      */
     public function __construct(
         public string $broadcastId,
