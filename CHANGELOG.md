@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.15.2
+
+- The mailer driver sends a `text/calendar` file without a name as
+  `invite.ics`, as SMTP submission does, so that a calendar app opens it.
+  Until now, the file was called `bilaga-1`. A file that has a name keeps it.
+
 ## 1.15.1
 
 - `inbound->get()`, `inbound->raw()` and `inbound->attachment()` throw

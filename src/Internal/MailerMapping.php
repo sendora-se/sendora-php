@@ -205,9 +205,8 @@ final class MailerMapping
     }
 
     /**
-     * Each attachment with content. One without a file name is named
-     * `bilaga-<n>`, as over SMTP, and a name with a path keeps its last
-     * part, since the API takes a file name alone. Only an inline part has a
+     * Each attachment with content. A name with a path keeps its last part,
+     * since the API takes a file name alone. Only an inline part has a
      * content id: its own, or else the file name, which the HTML's `cid:`
      * names.
      *
@@ -222,18 +221,35 @@ final class MailerMapping
                 continue;
             }
             $written = $part->getFilename() ?? '';
+            $type = self::typeWithCharset($part->getContentType());
             $name = self::lastSegment($written);
             if ($name === '') {
-                $name = 'bilaga-' . (\count($attachments) + 1);
+                $name = self::missingName($type, $attachments);
             }
             $contentId = null;
             if ($part->getDisposition() === 'inline') {
                 $contentId = $part->hasContentId() ? $part->getContentId() : ($written === '' ? $name : $written);
             }
-            $attachments[] = Attachment::fromBytes($bytes, name: $name, contentType: self::typeWithCharset($part->getContentType()), contentId: $contentId);
+            $attachments[] = Attachment::fromBytes($bytes, name: $name, contentType: $type, contentId: $contentId);
         }
 
         return $attachments;
+    }
+
+    /**
+     * As SMTP submission names a file without a name, so that a move to the
+     * driver changes no file's name.
+     *
+     * @param list<Attachment> $earlier
+     */
+    private static function missingName(string $type, #[\SensitiveParameter] array $earlier): string
+    {
+        $place = \count($earlier) + 1;
+        if (\strcasecmp(\explode(';', $type)[0], 'text/calendar') !== 0) {
+            return "bilaga-{$place}";
+        }
+
+        return \in_array('invite.ics', \array_column($earlier, 'name'), true) ? "invite-{$place}.ics" : 'invite.ics';
     }
 
     /**
