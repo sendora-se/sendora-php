@@ -83,7 +83,7 @@ final class MailerMapping
         return [
             'from' => self::from($email, $envelope),
             'to' => $recipients['to'],
-            'subject' => $email->getSubject() ?? '',
+            'subject' => MailerText::storable($email->getSubject() ?? ''),
             'streamId' => self::first($headers, self::STREAM_HEADER) ?? $stream,
             'cc' => $recipients['cc'],
             'bcc' => $recipients['bcc'],
@@ -172,13 +172,13 @@ final class MailerMapping
 
     /**
      * The address with its domain IDN-encoded, as the API takes it, and its
-     * name; an empty name is `null`, since the API refuses an empty one.
+     * name; one of nothing but blanks is `null`, since the API refuses it.
      *
      * @return Recipient
      */
     private static function recipient(#[\SensitiveParameter] Address $address): array
     {
-        $name = $address->getName();
+        $name = MailerText::visible($address->getName());
 
         return ['email' => $address->getEncodedAddress(), 'name' => $name === '' ? null : $name];
     }
@@ -249,12 +249,12 @@ final class MailerMapping
             $value = $header->getBodyAsString();
         }
 
-        return \trim((string) \preg_replace('/\r?\n[ \t]+/', ' ', $value));
+        return \trim(MailerText::visible((string) \preg_replace('/\r?\n[ \t]+/', ' ', $value)));
     }
 
     private static function mailbox(#[\SensitiveParameter] Address $address): string
     {
-        $name = $address->getName();
+        $name = MailerText::visible($address->getName());
 
         return $name === '' ? $address->getEncodedAddress() : '"' . \addcslashes($name, '\\"') . "\" <{$address->getEncodedAddress()}>";
     }

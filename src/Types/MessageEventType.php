@@ -9,8 +9,8 @@ namespace Sendora\Types;
  * the message, `Delivery`, `TransientFailure` when it has to be tried
  * again, `Delayed` when it waits for its turn, `Bounce`, `OOB` for a bounce
  * report received by mail, `Expiration` when it still waited after three
- * days, `Feedback` for a spam complaint, and `Open` and `Click` for what
- * tracking recorded.
+ * days, `Feedback` for a report from the receiver, such as a spam
+ * complaint, and `Open` and `Click` for what tracking recorded.
  */
 enum MessageEventType: string
 {

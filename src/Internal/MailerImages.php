@@ -62,7 +62,7 @@ final class MailerImages
                 default => null,
             };
             if ($part->getDisposition() === 'inline') {
-                $ids[$place] = $shown ?? $id ?? $this->nameId($part->getFilename() ?? '');
+                $ids[$place] = $shown ?? $id ?? $this->nameId(self::nameOf($part));
             } else {
                 $attached[$place] = $shown;
             }
@@ -72,6 +72,22 @@ final class MailerImages
         }
 
         return $ids;
+    }
+
+    /**
+     * The file's name, or else the one from `setName()`, as over SMTP. Once
+     * SMTP has shown a file that has neither, Symfony keeps the file's id as
+     * that second name.
+     */
+    public static function nameOf(#[\SensitiveParameter] DataPart $part): string
+    {
+        $fileName = $part->getFilename() ?? '';
+        if ($fileName !== '') {
+            return $fileName;
+        }
+        $name = $part->getName() ?? '';
+
+        return $part->hasContentId() && $name === $part->getContentId() ? '' : $name;
     }
 
     /** @return null|string `null` if the HTML does not name the file */

@@ -242,7 +242,7 @@ final class MailerContent
 
         return [
             'content' => $part->getBody(),
-            'name' => $part->getFilename() ?? '',
+            'name' => MailerImages::nameOf($part),
             'type' => $part->getContentType() . ($charset === null ? '' : "; charset={$charset}"),
             'contentId' => $contentId,
         ];
@@ -264,7 +264,7 @@ final class MailerContent
                 continue;
             }
             $type = self::typeWithCharset($writtenType);
-            $name = self::lastSegment($written);
+            $name = self::lastSegment(MailerText::wellFormed($written));
             if ($name === '') {
                 $name = self::missingName($type, $attachments);
             }
@@ -291,8 +291,8 @@ final class MailerContent
     }
 
     /**
-     * The API takes no parameter but a charset. As over SMTP, what it would
-     * refuse is dropped, so that the mail still goes.
+     * The API keeps no parameter but a charset with a valid name, and leaves
+     * out the rest, as SMTP submission does.
      */
     private static function typeWithCharset(string $written): string
     {
@@ -364,11 +364,12 @@ final class MailerContent
     /** @throws TransportException */
     private static function converted(#[\SensitiveParameter] string $text, string $charset): string
     {
-        if (\strcasecmp($charset, 'utf-8') === 0) {
-            return $text;
+        $wider = self::WIDER_CHARSETS[\strtolower($charset)] ?? $charset;
+        if (\strcasecmp($wider, 'UTF-8') === 0) {
+            return MailerText::wellFormed($text);
         }
         try {
-            $converted = \mb_convert_encoding($text, 'UTF-8', self::WIDER_CHARSETS[\strtolower($charset)] ?? $charset);
+            $converted = \mb_convert_encoding($text, 'UTF-8', $wider);
         } catch (\ValueError) {
             $converted = false;
         }

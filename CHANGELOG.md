@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.16.3
+
+- The mailer driver keeps the name that your app gives a file with Symfony's
+  `setName()`. Until now, a file without a file name arrived as `bilaga-1`,
+  whatever `setName()` said.
+- The mailer driver also sends three kinds of email that failed until now, as
+  SMTP submission does:
+  - with the character NUL (U+0000) in the subject, a name, the tag, the
+    metadata or a header. The driver leaves the character out
+  - with a name of nothing but blanks, which counts as none
+  - with a broken character, such as the half emoji that `substr()` can
+    leave. It arrives as U+FFFD, the replacement character
+- A direct call is as before. The API refuses a NUL in those fields, and the
+  SDK throws for a string that is not UTF-8.
+- The doc comments say what a `Feedback` event in a message's timeline is: a
+  report from the receiver, whose kind stands in `details`. Only `abuse` and
+  `fraud` are spam complaints. Until now, they called every such event one.
+
 ## 1.16.2
 
 - The mailer driver leaves out a header without a value, as SMTP submission
