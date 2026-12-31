@@ -44,6 +44,7 @@ final class MailerContent
         'us-ascii' => 'UTF-8',
         'ascii' => 'UTF-8',
     ];
+    private const IN_HTML = ['&' => '&amp;', '<' => '&lt;', '>' => '&gt;', "\r\n" => "<br/>\n", "\r" => "<br/>\n", "\n" => "<br/>\n"];
     /** RFC 2045's token, within the 40 characters that RFC 2978 gives a charset's name. */
     private const CHARSET = '/\A[A-Za-z0-9!#$%&\'*+.^_`{|}~-]{1,40}\z/';
 
@@ -129,8 +130,8 @@ final class MailerContent
 
     /**
      * The text and the HTML that a mail client shows. As over SMTP, the
-     * parts of a kind are joined, and a part outside an alternative leaves
-     * an empty line in the other kind.
+     * parts of a kind are joined. A text outside an alternative stands in
+     * the HTML too, and an HTML part there leaves an empty line in the text.
      *
      * @param list<Part> $parts
      *
@@ -141,24 +142,34 @@ final class MailerContent
     private static function shown(#[\SensitiveParameter] array $parts): array
     {
         $shown = ['text' => [], 'html' => []];
+        $has = ['text' => false, 'html' => false];
         foreach ($parts as ['content' => $content, 'headers' => $headers, 'isAlternative' => $isAlternative]) {
             $kind = self::kind($headers);
             if ($kind === null || $content === '') {
                 continue;
             }
-            $shown[$kind][] = self::utf8($content, self::parameter($headers, 'Content-Type', 'charset') ?? 'utf-8');
-            if (!$isAlternative) {
-                $shown[$kind === 'text' ? 'html' : 'text'][] = null;
+            $written = self::converted($content, self::parameter($headers, 'Content-Type', 'charset') ?? 'utf-8');
+            $has[$kind] = true;
+            $shown[$kind][] = $written;
+            if ($isAlternative) {
+                continue;
+            }
+            if ($kind === 'text') {
+                $shown['html'][] = self::asHtml($written);
+            } else {
+                $shown['text'][] = '';
             }
         }
 
-        return [self::joined("\n", $shown['text']), self::joined("<br/>\n", $shown['html'])];
+        return [
+            $has['text'] ? \implode("\n", $shown['text']) : null,
+            $has['html'] ? \implode("<br/>\n", $shown['html']) : null,
+        ];
     }
 
-    /** @param list<null|string> $contents */
-    private static function joined(string $separator, #[\SensitiveParameter] array $contents): ?string
+    private static function asHtml(#[\SensitiveParameter] string $text): string
     {
-        return \array_filter($contents, \is_string(...)) === [] ? null : \implode($separator, $contents);
+        return \trim($text) === '' ? '' : \strtr($text, self::IN_HTML);
     }
 
     /**
@@ -346,9 +357,13 @@ final class MailerContent
             return null;
         }
         $text = (new TextPart($body))->getBody();
-        if ($text === '') {
-            return null;
-        }
+
+        return $text === '' ? null : self::converted($text, $charset);
+    }
+
+    /** @throws TransportException */
+    private static function converted(#[\SensitiveParameter] string $text, string $charset): string
+    {
         if (\strcasecmp($charset, 'utf-8') === 0) {
             return $text;
         }

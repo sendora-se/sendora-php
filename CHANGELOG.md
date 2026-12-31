@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.16.2
+
+- The mailer driver leaves out a header without a value, as SMTP submission
+  does. Until now, such a header failed the send.
+- In a body that your app builds with `setBody()`, a text outside an
+  `AlternativePart` stands in the HTML too, as over SMTP. A footer under the
+  two versions is such a text. Until now, it went in the text version alone,
+  so whoever read the HTML never saw it. If your app puts the two versions
+  side by side in a `MixedPart`, the recipient now sees both. To show one of
+  them, put the two in an `AlternativePart`.
+
 ## 1.16.1
 
 - The doc comments and the README say what a cancel of a broadcast does now.

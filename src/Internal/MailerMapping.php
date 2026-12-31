@@ -184,8 +184,8 @@ final class MailerMapping
     }
 
     /**
-     * The headers SMTP submission passes on, the first of each name, with
-     * their values as the API takes them.
+     * The headers SMTP submission passes on, the first of each name that
+     * has a value, with their values as the API takes them.
      *
      * @return array<string, string>
      */
@@ -194,8 +194,13 @@ final class MailerMapping
         $firsts = [];
         foreach (self::all($headers) as $header) {
             $name = $header->getName();
-            if (self::passes($name) && self::symfonyFlags($header) === []) {
-                $firsts[\strtolower($name)] ??= [$name, self::value($header)];
+            $key = \strtolower($name);
+            if (isset($firsts[$key]) || !self::passes($name) || self::symfonyFlags($header) !== []) {
+                continue;
+            }
+            $value = self::value($header);
+            if ($value !== '') {
+                $firsts[$key] = [$name, $value];
             }
         }
         $passed = [];
