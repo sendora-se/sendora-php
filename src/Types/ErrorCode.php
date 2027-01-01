@@ -27,6 +27,7 @@ enum ErrorCode: string
     case SpamComplaintLocked = 'spam_complaint_locked';
     case UnsubscribeLocked = 'unsubscribe_locked';
     case NotFound = 'not_found';
+    case AddressIsSender = 'address_is_sender';
     case DomainExists = 'domain_exists';
     case DomainReserved = 'domain_reserved';
     case UnverifiedDomainLimit = 'unverified_domain_limit';

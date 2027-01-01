@@ -20,7 +20,7 @@ final readonly class Erasure implements \JsonSerializable
      * @param \DateTimeImmutable $createdAt when it was asked for, in UTC
      * @param null|\DateTimeImmutable $completedAt when it was done; `null` while pending
      * @param null|string $pseudonym what now stands where the address was written in the message log; `null` while pending
-     * @param null|int $messages the sent messages to the address whose content was deleted; `null` while pending
+     * @param null|int $messages the sent messages to or from the address whose content was deleted; `null` while pending
      * @param null|int $receivedMessages the received messages from, naming or to the address whose content was deleted; `null` while pending
      */
     public function __construct(

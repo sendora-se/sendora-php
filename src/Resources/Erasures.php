@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sendora\Resources;
 
 use Sendora\Exception\BadRequestException;
+use Sendora\Exception\ConflictException;
 use Sendora\Exception\InvalidArgumentException;
 use Sendora\Exception\NotFoundException;
 use Sendora\Exception\SendoraException;
@@ -41,17 +42,20 @@ class Erasures
      * ```
      *
      * @param string $address the person's e-mail address
+     * @param null|bool $allowSender `true` to erase an address that the account itself sends from. Each message sent from it then loses its content, and nobody can bring that back. So never pass it in a program that erases people by itself
      *
      * @throws BadRequestException the address is not an e-mail address (`invalid_request`)
+     * @throws ConflictException the account itself sends from the address, and `allowSender` is not `true` (`address_is_sender`)
      * @throws SendoraException the call failed
      * @throws InvalidArgumentException an argument cannot be sent; nothing was sent
      */
     public function create(
         #[\SensitiveParameter]
         string $address,
+        ?bool $allowSender = null,
     ): Erasure {
         return $this->caller->json(
-            new Call('POST', '/v1/erasures', idempotent: true, body: Wire::body(['address' => $address])),
+            new Call('POST', '/v1/erasures', idempotent: true, body: Wire::body(['address' => $address, 'allowSender' => $allowSender])),
             Erasure::fromWire(...),
         );
     }

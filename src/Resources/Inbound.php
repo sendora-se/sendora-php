@@ -42,7 +42,7 @@ class Inbound
      * ```
      *
      * @param null|string $streamId messages received on this inbound stream of the server
-     * @param null|string $from messages from this address, in the envelope or the From header
+     * @param null|string $from messages from this address, in the envelope or the From header. Messages that name it in another header, such as Sender or Cc, come too
      * @param null|string $recipient messages sent to this address of yours
      * @param null|string $mailboxHash messages whose address carried this text after the plus sign
      * @param null|\DateTimeInterface|string $receivedFrom messages accepted at or after this time, as a date or as RFC 3339 text
@@ -96,7 +96,7 @@ class Inbound
      * ```
      *
      * @param null|string $streamId messages received on this inbound stream of the server
-     * @param null|string $from messages from this address, in the envelope or the From header
+     * @param null|string $from messages from this address, in the envelope or the From header. Messages that name it in another header, such as Sender or Cc, come too
      * @param null|string $recipient messages sent to this address of yours
      * @param null|string $mailboxHash messages whose address carried this text after the plus sign
      * @param null|\DateTimeInterface|string $receivedFrom messages accepted at or after this time, as a date or as RFC 3339 text

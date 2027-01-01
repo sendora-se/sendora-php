@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.17.0
+
+- The API now refuses to erase an address that the account itself sends
+  from, such as `info@example.com`. `$account->erasures->create()` then
+  throws `ConflictException` with the new error code `address_is_sender`,
+  `ErrorCode::AddressIsSender`.
+- The new `allowSender: true` of `$account->erasures->create()` erases
+  everything sent from such an address too. Nobody can bring that email
+  back, so never pass it in a program that erases people by itself.
+- `Erasure::$messages` counts the sent messages to or from the address. Until
+  now, it counted those to it.
+- The doc comments say that `from` in a search of received messages also
+  finds those that name the address in another header, such as `Sender` or
+  `Cc`.
+
 ## 1.16.4
 
 - The mailer driver gives a file without a name the ending of its type, as
