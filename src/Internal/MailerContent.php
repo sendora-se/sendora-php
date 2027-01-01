@@ -45,6 +45,31 @@ final class MailerContent
         'ascii' => 'UTF-8',
     ];
     private const IN_HTML = ['&' => '&amp;', '<' => '&lt;', '>' => '&gt;', "\r\n" => "<br/>\n", "\r" => "<br/>\n", "\n" => "<br/>\n"];
+    private const FILE_ENDINGS = [
+        'application/json' => '.json',
+        'application/msword' => '.doc',
+        'application/pdf' => '.pdf',
+        'application/vnd.ms-excel' => '.xls',
+        'application/vnd.ms-powerpoint' => '.ppt',
+        'application/vnd.oasis.opendocument.presentation' => '.odp',
+        'application/vnd.oasis.opendocument.spreadsheet' => '.ods',
+        'application/vnd.oasis.opendocument.text' => '.odt',
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation' => '.pptx',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => '.xlsx',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => '.docx',
+        'application/xml' => '.xml',
+        'application/zip' => '.zip',
+        'image/gif' => '.gif',
+        'image/jpeg' => '.jpg',
+        'image/jpg' => '.jpg',
+        'image/png' => '.png',
+        'image/webp' => '.webp',
+        'message/rfc822' => '.eml',
+        'text/csv' => '.csv',
+        'text/html' => '.html',
+        'text/plain' => '.txt',
+        'text/xml' => '.xml',
+    ];
     /** RFC 2045's token, within the 40 characters that RFC 2978 gives a charset's name. */
     private const CHARSET = '/\A[A-Za-z0-9!#$%&\'*+.^_`{|}~-]{1,40}\z/';
 
@@ -283,8 +308,9 @@ final class MailerContent
     private static function missingName(string $type, #[\SensitiveParameter] array $earlier): string
     {
         $place = \count($earlier) + 1;
-        if (\strcasecmp(\explode(';', $type)[0], 'text/calendar') !== 0) {
-            return "bilaga-{$place}";
+        $bareType = \strtolower(\explode(';', $type)[0]);
+        if ($bareType !== 'text/calendar') {
+            return "bilaga-{$place}" . (self::FILE_ENDINGS[$bareType] ?? '');
         }
 
         return \in_array('invite.ics', \array_column($earlier, 'name'), true) ? "invite-{$place}.ics" : 'invite.ics';

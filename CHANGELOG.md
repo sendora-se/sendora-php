@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.16.4
+
+- The mailer driver gives a file without a name the ending of its type, as
+  SMTP submission does. So a PDF arrives as `bilaga-1.pdf`, and the
+  recipient's computer can tell what opens it. Until now, the file was called
+  `bilaga-1`. PDF, text, CSV, HTML, XML, JSON, ZIP, Office and OpenDocument
+  files, the usual images and saved emails get an ending. A file that has a
+  name keeps it.
+
 ## 1.16.3
 
 - The mailer driver keeps the name that your app gives a file with Symfony's
