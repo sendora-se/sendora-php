@@ -9,13 +9,18 @@ use Sendora\Internal\JsonObject;
 use Sendora\Internal\KeepsJson;
 use Sendora\Internal\Values;
 
-/** A recipient the server refused because it is on the stream's suppression list. */
+/**
+ * A recipient that Sendora does not send to, since the address is on the
+ * stream's suppression list. An accepted send lists those it left out. An
+ * exception with the code `recipient_suppressed` lists them all, since
+ * nobody was left to send to.
+ */
 final readonly class SuppressedRecipient implements \JsonSerializable
 {
     use KeepsJson;
 
     /**
-     * @param string $address the address refused
+     * @param string $address the address, lower-cased
      * @param string $reason why it is suppressed; `SuppressionReason` lists the values this release knows, so a `match` over it needs a `default` arm
      */
     public function __construct(

@@ -43,6 +43,10 @@ use Symfony\Component\Mime\Message;
  * Reply-To, the thread's and the unsubscribe headers and every other `X-`
  * header pass on. After a send, the sent message's `getMessageId()` is
  * Sendora's id.
+ *
+ * A message goes to its other recipients when some are on the stream's
+ * suppression list. The logger then gets a warning with the message's id and
+ * how many it left out, and `messages->get()` says who.
  */
 final class SendoraTransport extends AbstractTransport
 {
@@ -86,6 +90,12 @@ final class SendoraTransport extends AbstractTransport
             throw new TransportException(self::reasonFor($error), $error->getCode(), $error);
         }
         $message->setMessageId($accepted->messageId);
+        if ($accepted->suppressed !== []) {
+            $this->getLogger()->warning(
+                'Message {messageId} did not go to its suppressed recipients ({count}). Sendora\'s message log names them.',
+                ['messageId' => $accepted->messageId, 'count' => \count($accepted->suppressed)],
+            );
+        }
     }
 
     /**

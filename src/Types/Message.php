@@ -25,7 +25,8 @@ final readonly class Message implements \JsonSerializable
      * @param array<array-key, string> $metadata the pairs it was sent with, their keys as they were sent
      * @param \DateTimeImmutable $submittedAt when it was accepted, in UTC
      * @param bool $test whether it went through a test server, its events simulated
-     * @param list<MessageRecipient> $recipients each recipient, and where its delivery stands
+     * @param list<MessageRecipient> $recipients each recipient that it went to, and where its delivery stands
+     * @param list<SuppressedMessageRecipient> $suppressed each recipient that it left out; empty when it went to everybody, and on a message of a broadcast, which counts them in all
      */
     public function __construct(
         public string $messageId,
@@ -40,6 +41,7 @@ final readonly class Message implements \JsonSerializable
         public \DateTimeImmutable $submittedAt,
         public bool $test,
         public array $recipients,
+        public array $suppressed = [],
         private ?JsonObject $json = null,
     ) {}
 
@@ -58,6 +60,7 @@ final readonly class Message implements \JsonSerializable
             submittedAt: Json::time($json, 'submittedAt'),
             test: Json::bool($json, 'test'),
             recipients: \array_map(MessageRecipient::fromWire(...), Json::objects($json, 'recipients')),
+            suppressed: Json::optionalObjects($json, 'suppressed', SuppressedMessageRecipient::fromWire(...)),
             json: $json,
         );
     }

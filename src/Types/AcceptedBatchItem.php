@@ -20,6 +20,7 @@ final readonly class AcceptedBatchItem implements \JsonSerializable
      * @param bool $test whether the server is a test server
      * @param int $index the message's position in the batch
      * @param bool $replayed whether an earlier batch under the same idempotency key already sent it
+     * @param list<SuppressedRecipient> $suppressed the recipients that the message leaves out, as on `AcceptedEmail`
      */
     public function __construct(
         public string $messageId,
@@ -28,6 +29,7 @@ final readonly class AcceptedBatchItem implements \JsonSerializable
         public bool $test,
         public int $index,
         public bool $replayed,
+        public array $suppressed = [],
         private ?JsonObject $json = null,
     ) {}
 
@@ -41,6 +43,7 @@ final readonly class AcceptedBatchItem implements \JsonSerializable
             test: Json::bool($json, 'test'),
             index: Json::int($json, 'index'),
             replayed: Json::bool($json, 'replayed'),
+            suppressed: Json::optionalObjects($json, 'suppressed', SuppressedRecipient::fromWire(...)),
             json: $json,
         );
     }

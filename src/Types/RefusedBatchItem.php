@@ -24,7 +24,7 @@ final readonly class RefusedBatchItem implements \JsonSerializable
      * @param string $errorCode why it was refused, as the API names it in `error`; `ErrorCode` lists the values this release knows, so a `match` over it needs a `default` arm
      * @param string $message the refusal in words
      * @param list<ValidationIssue> $issues on `invalid_request`, each field that is wrong
-     * @param list<SuppressedRecipient> $suppressed on `recipient_suppressed`, the suppressed recipients
+     * @param list<SuppressedRecipient> $suppressed on `recipient_suppressed`, the recipients, every one on the suppression list
      * @param null|string $streamId on `recipient_suppressed`, the stream whose list holds them
      * @param list<string> $addresses on `test_address_on_live_server`, the simulator's addresses
      * @param null|string $scope on `rate_limited`, `daily_cap_reached` and `monthly_cap_reached`, whose limit it is; `LimitScope` lists the values this release knows
@@ -62,8 +62,8 @@ final readonly class RefusedBatchItem implements \JsonSerializable
             status: Json::string($json, 'status'),
             errorCode: Json::string($json, 'error'),
             message: Json::string($json, 'message'),
-            issues: \array_map(ValidationIssue::fromWire(...), Json::optional($json, 'issues', Json::objects(...)) ?? []),
-            suppressed: \array_map(SuppressedRecipient::fromWire(...), Json::optional($json, 'suppressed', Json::objects(...)) ?? []),
+            issues: Json::optionalObjects($json, 'issues', ValidationIssue::fromWire(...)),
+            suppressed: Json::optionalObjects($json, 'suppressed', SuppressedRecipient::fromWire(...)),
             streamId: Json::optional($json, 'streamId', Json::nullableString(...)),
             addresses: Json::optional($json, 'addresses', Json::strings(...)) ?? [],
             scope: Json::optional($json, 'scope', Json::nullableString(...)),

@@ -53,8 +53,10 @@ class Email
     /**
      * Sends one message and answers at once with its id. Delivery,
      * deferral, bounce and complaint come later, as events on the message
-     * and as webhooks. Every send goes under an idempotency key, yours or a
-     * random one, so a retry never sends twice.
+     * and as webhooks. The answer's `suppressed` lists each recipient that
+     * the message left out, since the address is on a suppression list.
+     * Every send goes under an idempotency key, yours or a random one, so a
+     * retry never sends twice.
      *
      * At least one of `text` and `html` is needed. The API refuses a
      * message with neither.

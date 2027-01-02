@@ -157,6 +157,18 @@ final class Json
         return self::value($json, $key) === null ? null : \array_map($decode, self::objects($json, $key));
     }
 
+    /**
+     * @template T
+     *
+     * @param \Closure(JsonObject): T $decode
+     *
+     * @return list<T> empty when the key is not there
+     */
+    public static function optionalObjects(#[\SensitiveParameter] JsonObject $json, string $key, \Closure $decode): array
+    {
+        return \array_map($decode, self::optional($json, $key, self::objects(...)) ?? []);
+    }
+
     /** @return list<JsonObject> */
     public static function objects(#[\SensitiveParameter] JsonObject $json, string $key): array
     {

@@ -29,10 +29,11 @@ final readonly class MessageDetail implements \JsonSerializable
      * @param array<array-key, string> $metadata the pairs it was sent with, their keys as they were sent
      * @param \DateTimeImmutable $submittedAt when it was accepted, in UTC
      * @param bool $test whether it went through a test server, its events simulated
-     * @param list<MessageRecipient> $recipients each recipient, and where its delivery stands
+     * @param list<MessageRecipient> $recipients each recipient that it went to, and where its delivery stands
      * @param MessageTracking $tracking whether opens and clicks are recorded now, and why tracking may have stayed out
      * @param list<MessageAttachment> $attachments each attachment, described
      * @param list<MessageEvent> $events the events, oldest first; opens and clicks are capped, while each recipient's `opens` and `clicks` count them all
+     * @param list<SuppressedMessageRecipient> $suppressed each recipient that it left out; empty when it went to everybody, and on a message of a broadcast, which counts them in all
      */
     public function __construct(
         public string $messageId,
@@ -50,6 +51,7 @@ final readonly class MessageDetail implements \JsonSerializable
         public MessageTracking $tracking,
         public array $attachments,
         public array $events,
+        public array $suppressed = [],
         private ?JsonObject $json = null,
     ) {}
 
@@ -71,6 +73,7 @@ final readonly class MessageDetail implements \JsonSerializable
             tracking: MessageTracking::fromWire(Json::object($json, 'tracking')),
             attachments: \array_map(MessageAttachment::fromWire(...), Json::objects($json, 'attachments')),
             events: \array_map(MessageEvent::fromWire(...), Json::objects($json, 'events')),
+            suppressed: Json::optionalObjects($json, 'suppressed', SuppressedMessageRecipient::fromWire(...)),
             json: $json,
         );
     }

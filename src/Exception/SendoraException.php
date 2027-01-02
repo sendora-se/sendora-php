@@ -46,8 +46,8 @@ class SendoraException extends \RuntimeException implements ExceptionInterface
      * @param null|\DateTimeImmutable $resetsAt when the day's or the month's count starts again, on `daily_cap_reached` and `monthly_cap_reached`
      * @param null|int $max how many keys, secrets, servers, webhooks or unverified domains may exist, on `token_limit`, `secret_limit`, `server_limit`, `webhook_limit` and `unverified_domain_limit`
      * @param list<ValidationIssue> $issues one entry per field, on `invalid_request`
-     * @param list<SuppressedRecipient> $suppressed the recipients refused, on `recipient_suppressed`
-     * @param null|string $streamId the stream whose list refused them, on `recipient_suppressed`
+     * @param list<SuppressedRecipient> $suppressed the recipients, every one on the suppression list, on `recipient_suppressed`
+     * @param null|string $streamId the stream whose list holds them, on `recipient_suppressed`
      * @param list<string> $addresses the simulator's addresses a live server refused, on `test_address_on_live_server`
      * @param null|string $existingId the id of what already exists, on the `*_exists` codes
      * @param null|int $index the message of a broadcast that lacks a substitution, on `substitution_missing`

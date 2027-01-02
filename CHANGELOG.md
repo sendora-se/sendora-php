@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.18.0
+
+- Sendora now sends a message to its other recipients when some are on the
+  stream's suppression list. Until now, the API refused the whole message. The
+  new `suppressed` of `AcceptedEmail`, and of `AcceptedBatchItem` in a batch,
+  lists each recipient that the message left out, with the `address` and the
+  `reason`. Nothing else tells your app, so have it read the list.
+- The mailer driver logs a warning for such a message, with its id and how many
+  it left out. A Symfony app gets it in its log without any change.
+- `recipient_suppressed` now means that every recipient is on the list.
+- `suppressed` on a message of the log lists those that it left out, each a
+  `SuppressedMessageRecipient` with its `kind` too. A search for a `recipient`
+  also finds a message that left the address out.
+- An answer that lacks `suppressed`, such as an older one in your tests, reads
+  as an empty list.
+
 ## 1.17.0
 
 - The API now refuses to erase an address that the account itself sends

@@ -61,7 +61,7 @@ class Messages
      * $page = $sendora->messages->search(tag: 'invoice', status: RecipientStatus::Bounced->value);
      * ```
      *
-     * @param null|string $recipient messages to this address, in `to`, `cc` or `bcc`. A whole address matches exactly. Anything else of three characters or more matches anywhere in an address, such as `kommun.se`.
+     * @param null|string $recipient messages to this address, in `to`, `cc` or `bcc`. A whole address matches exactly. Anything else of three characters or more matches anywhere in an address, such as `kommun.se`. Without a `status`, messages that left the address out match too.
      * @param null|string $streamId messages on this stream of the server
      * @param null|string $broadcastId messages of this broadcast
      * @param null|string $tag messages sent with this label
@@ -115,7 +115,7 @@ class Messages
      * }
      * ```
      *
-     * @param null|string $recipient messages to this address, in `to`, `cc` or `bcc`. A whole address matches exactly. Anything else of three characters or more matches anywhere in an address, such as `kommun.se`.
+     * @param null|string $recipient messages to this address, in `to`, `cc` or `bcc`. A whole address matches exactly. Anything else of three characters or more matches anywhere in an address, such as `kommun.se`. Without a `status`, messages that left the address out match too.
      * @param null|string $streamId messages on this stream of the server
      * @param null|string $broadcastId messages of this broadcast
      * @param null|string $tag messages sent with this label

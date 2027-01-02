@@ -32,9 +32,10 @@ class Suppressions
 
     /**
      * One page of a stream's suppression list: its hard bounces, spam
-     * complaints, unsubscribes and entries made by hand. A send to any of
-     * them is refused with `recipient_suppressed`. Pass the page's `next`
-     * as `after` for the following page, or use `listAll()`.
+     * complaints, unsubscribes and entries made by hand. A message leaves
+     * out each of them, and is refused with `recipient_suppressed` if it has
+     * no other recipient. Pass the page's `next` as `after` for the
+     * following page, or use `listAll()`.
      *
      * ```php
      * $page = $sendora->suppressions->list(streamId: $streamId, limit: 200);
